@@ -8,7 +8,7 @@ import java.util.OptionalLong;
 import com.github.kio7po.comic_tracker.domain.enums.ComicStatus;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingCoverLocation;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingEntryDetails;
-import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingSearchResult;
+import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingEntryCandidate;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingSourceDescriptor;
 
 final class SuwayomiComicReadingMapper {
@@ -21,8 +21,8 @@ final class SuwayomiComicReadingMapper {
                 suwayomiSource.homeUrl());
     }
 
-    static ComicReadingSearchResult toReadingSearchResult(SuwayomiMangaDto suwayomiManga) {
-        return new ComicReadingSearchResult(toExternalComicId(suwayomiManga), suwayomiManga.title(),
+    static ComicReadingEntryCandidate toEntryCandidate(SuwayomiMangaDto suwayomiManga) {
+        return new ComicReadingEntryCandidate(toExternalComicId(suwayomiManga), suwayomiManga.title(),
                 suwayomiManga.realUrl(), toCoverLocation(suwayomiManga));
     }
 

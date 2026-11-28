@@ -322,7 +322,7 @@ class ComicReadingEntryServiceTest {
     }
 
     @Test
-    void submitFromSearchResultCreatesTheHydratedEntryAndItsReference() {
+    void submitFromCandidateCreatesTheHydratedEntryAndItsReference() {
         // Propósito: elegir un resultado de búsqueda crea una entry ya hidratada, con la URL que dio el
         // provider (el resultado no traía ninguna) y con la referencia al identificador que se eligió.
         //
@@ -338,7 +338,7 @@ class ComicReadingEntryServiceTest {
                 .thenReturn(found(details));
         when(comicReadingEntryRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
-        ComicReadingEntry result = comicReadingEntryService.submitFromSearchResult(COMIC_ID, SOURCE_ID, PROVIDER_KEY,
+        ComicReadingEntry result = comicReadingEntryService.submitFromCandidate(COMIC_ID, SOURCE_ID, PROVIDER_KEY,
                 "42", LOCALE, USER_ID);
 
         assertThat(result.getUrl()).isEqualTo(canonicalUrl);
@@ -353,13 +353,13 @@ class ComicReadingEntryServiceTest {
 
     @ParameterizedTest
     @EnumSource(value = ComicReadingSourceStatus.class, names = "APPROVED", mode = EnumSource.Mode.EXCLUDE)
-    void submitFromSearchResultThrowsWhenTheSourceIsNotApproved(ComicReadingSourceStatus status) {
+    void submitFromCandidateThrowsWhenTheSourceIsNotApproved(ComicReadingSourceStatus status) {
         ComicReadingSource source = new ComicReadingSource();
         source.setStatus(status);
         when(comicRepository.findById(COMIC_ID)).thenReturn(Optional.of(new Comic()));
         when(comicReadingSourceRepository.findById(SOURCE_ID)).thenReturn(Optional.of(source));
 
-        assertThatThrownBy(() -> comicReadingEntryService.submitFromSearchResult(COMIC_ID, SOURCE_ID, PROVIDER_KEY,
+        assertThatThrownBy(() -> comicReadingEntryService.submitFromCandidate(COMIC_ID, SOURCE_ID, PROVIDER_KEY,
                 "42", LOCALE, USER_ID)).isInstanceOf(ComicReadingSourceNotApprovedException.class);
 
         verify(readingProviderRegistry, never()).fetchFromProvider(any(), any(), any());
@@ -367,14 +367,14 @@ class ComicReadingEntryServiceTest {
     }
 
     @Test
-    void submitFromSearchResultThrowsWhenTheProviderSaysTheComicDoesNotExist() {
+    void submitFromCandidateThrowsWhenTheProviderSaysTheComicDoesNotExist() {
         ComicReadingSource source = approvedSource();
         when(comicRepository.findById(COMIC_ID)).thenReturn(Optional.of(new Comic()));
         when(comicReadingSourceRepository.findById(SOURCE_ID)).thenReturn(Optional.of(source));
         when(readingProviderRegistry.fetchFromProvider(source, PROVIDER_KEY, new ComicReadingEntryTarget(null, "42")))
                 .thenReturn(new FetchOutcome.NotFound());
 
-        assertThatThrownBy(() -> comicReadingEntryService.submitFromSearchResult(COMIC_ID, SOURCE_ID, PROVIDER_KEY,
+        assertThatThrownBy(() -> comicReadingEntryService.submitFromCandidate(COMIC_ID, SOURCE_ID, PROVIDER_KEY,
                 "42", LOCALE, USER_ID))
                 .isInstanceOfSatisfying(ComicNotFoundInReadingSourceException.class, exception -> {
                     assertThat(exception.getSourceId()).isEqualTo(SOURCE_ID);
@@ -385,7 +385,7 @@ class ComicReadingEntryServiceTest {
     }
 
     @Test
-    void submitFromSearchResultThrowsAndSavesNothingWhenTheProviderFails() {
+    void submitFromCandidateThrowsAndSavesNothingWhenTheProviderFails() {
         // Propósito: a diferencia del envío por URL, aquí la hidratación es el propósito: si el provider no
         // puede responder no se guarda una entry vacía, se devuelve un error que conserva la causa.
         //
@@ -398,7 +398,7 @@ class ComicReadingEntryServiceTest {
         when(readingProviderRegistry.fetchFromProvider(source, PROVIDER_KEY, new ComicReadingEntryTarget(null, "42")))
                 .thenReturn(new FetchOutcome.Failed(cause));
 
-        assertThatThrownBy(() -> comicReadingEntryService.submitFromSearchResult(COMIC_ID, SOURCE_ID, PROVIDER_KEY,
+        assertThatThrownBy(() -> comicReadingEntryService.submitFromCandidate(COMIC_ID, SOURCE_ID, PROVIDER_KEY,
                 "42", LOCALE, USER_ID))
                 .isInstanceOfSatisfying(ComicReadingProviderFailedException.class, exception -> {
                     assertThat(exception.getProviderKey()).isEqualTo(PROVIDER_KEY);
@@ -411,21 +411,21 @@ class ComicReadingEntryServiceTest {
     }
 
     @Test
-    void submitFromSearchResultThrowsWhenThatProviderDoesNotServeTheSource() {
+    void submitFromCandidateThrowsWhenThatProviderDoesNotServeTheSource() {
         ComicReadingSource source = approvedSource();
         when(comicRepository.findById(COMIC_ID)).thenReturn(Optional.of(new Comic()));
         when(comicReadingSourceRepository.findById(SOURCE_ID)).thenReturn(Optional.of(source));
         when(readingProviderRegistry.fetchFromProvider(source, PROVIDER_KEY, new ComicReadingEntryTarget(null, "42")))
                 .thenReturn(new FetchOutcome.NotSupported());
 
-        assertThatThrownBy(() -> comicReadingEntryService.submitFromSearchResult(COMIC_ID, SOURCE_ID, PROVIDER_KEY,
+        assertThatThrownBy(() -> comicReadingEntryService.submitFromCandidate(COMIC_ID, SOURCE_ID, PROVIDER_KEY,
                 "42", LOCALE, USER_ID)).isInstanceOf(ComicReadingSourceNotSupportedException.class);
 
         verify(comicReadingEntryRepository, never()).save(any());
     }
 
     @Test
-    void submitFromSearchResultThrowsWhenTheComicAlreadyHasAnEntryForThatWork() {
+    void submitFromCandidateThrowsWhenTheComicAlreadyHasAnEntryForThatWork() {
         Comic comic = new Comic();
         ComicReadingSource source = approvedSource();
         ComicReadingEntryDetails details = details("42", URL, "Berserk", null);
@@ -436,7 +436,7 @@ class ComicReadingEntryServiceTest {
         when(entryProviderReferenceRepository.existsByEntryComicAndEntrySourceAndProviderKeyAndExternalId(comic,
                 source, PROVIDER_KEY, "42")).thenReturn(true);
 
-        assertThatThrownBy(() -> comicReadingEntryService.submitFromSearchResult(COMIC_ID, SOURCE_ID, PROVIDER_KEY,
+        assertThatThrownBy(() -> comicReadingEntryService.submitFromCandidate(COMIC_ID, SOURCE_ID, PROVIDER_KEY,
                 "42", LOCALE, USER_ID)).isInstanceOf(DuplicateComicReadingEntryException.class);
 
         verify(comicReadingEntryRepository, never()).save(any());

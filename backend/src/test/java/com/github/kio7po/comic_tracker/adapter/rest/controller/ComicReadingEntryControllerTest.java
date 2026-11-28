@@ -273,34 +273,34 @@ class ComicReadingEntryControllerTest {
                 .andExpect(jsonPath("$.type").value(ProblemType.COMIC_NOT_FOUND_IN_READING_SOURCE));
     }
 
-    private static final String FROM_SEARCH_RESULT_PATH = "/api/comics/{slug}/reading-entries/from-search-result";
-    private static final String FROM_SEARCH_RESULT_BODY = """
+    private static final String FROM_CANDIDATE_PATH = "/api/comics/{slug}/reading-entries/from-candidate";
+    private static final String FROM_CANDIDATE_BODY = """
             {"sourceId":2,"providerKey":"suwayomi","externalId":"42","locale":"es-ES"}
             """;
 
     @Test
-    void submitFromSearchResultRequiresAuthentication() throws Exception {
-        mockMvc.perform(post(FROM_SEARCH_RESULT_PATH, SLUG)
+    void submitFromCandidateRequiresAuthentication() throws Exception {
+        mockMvc.perform(post(FROM_CANDIDATE_PATH, SLUG)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(FROM_SEARCH_RESULT_BODY))
+                .content(FROM_CANDIDATE_BODY))
                 .andExpect(status().isUnauthorized());
     }
 
     @Test
-    void submitFromSearchResultReturnsCreatedAndPassesTheFieldsThrough() throws Exception {
+    void submitFromCandidateReturnsCreatedAndPassesTheFieldsThrough() throws Exception {
         when(comicService.findBySlug(SLUG)).thenReturn(Optional.of(comic()));
-        when(comicReadingEntryService.submitFromSearchResult(COMIC_ID, SOURCE_ID, "suwayomi", "42", "es-ES",
+        when(comicReadingEntryService.submitFromCandidate(COMIC_ID, SOURCE_ID, "suwayomi", "42", "es-ES",
                 USER_ID)).thenReturn(entry());
 
-        mockMvc.perform(post(FROM_SEARCH_RESULT_PATH, SLUG)
+        mockMvc.perform(post(FROM_CANDIDATE_PATH, SLUG)
                 .with(jwt().jwt(builder -> builder.subject("1")))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(FROM_SEARCH_RESULT_BODY))
+                .content(FROM_CANDIDATE_BODY))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(ENTRY_ID));
     }
 
-    private static Stream<Arguments> invalidFromSearchResultBodies() {
+    private static Stream<Arguments> invalidFromCandidateBodies() {
         return Stream.of(
                 Arguments.of("missing sourceId", """
                         {"providerKey":"suwayomi","externalId":"42","locale":"es-ES"}
@@ -326,9 +326,9 @@ class ComicReadingEntryControllerTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @MethodSource("invalidFromSearchResultBodies")
-    void submitFromSearchResultReturnsBadRequestForAnInvalidBody(String caseName, String body) throws Exception {
-        mockMvc.perform(post(FROM_SEARCH_RESULT_PATH, SLUG)
+    @MethodSource("invalidFromCandidateBodies")
+    void submitFromCandidateReturnsBadRequestForAnInvalidBody(String caseName, String body) throws Exception {
+        mockMvc.perform(post(FROM_CANDIDATE_PATH, SLUG)
                 .with(jwt().jwt(builder -> builder.subject("1")))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body))
@@ -336,84 +336,84 @@ class ComicReadingEntryControllerTest {
     }
 
     @Test
-    void submitFromSearchResultReturnsNotFoundWhenComicDoesNotExist() throws Exception {
+    void submitFromCandidateReturnsNotFoundWhenComicDoesNotExist() throws Exception {
         when(comicService.findBySlug(SLUG)).thenReturn(Optional.empty());
 
-        mockMvc.perform(post(FROM_SEARCH_RESULT_PATH, SLUG)
+        mockMvc.perform(post(FROM_CANDIDATE_PATH, SLUG)
                 .with(jwt().jwt(builder -> builder.subject("1")))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(FROM_SEARCH_RESULT_BODY))
+                .content(FROM_CANDIDATE_BODY))
                 .andExpect(status().isNotFound());
     }
 
     @Test
-    void submitFromSearchResultReturnsBadGatewayWhenTheProviderFails() throws Exception {
+    void submitFromCandidateReturnsBadGatewayWhenTheProviderFails() throws Exception {
         when(comicService.findBySlug(SLUG)).thenReturn(Optional.of(comic()));
-        when(comicReadingEntryService.submitFromSearchResult(any(), any(), any(), any(), any(), any()))
+        when(comicReadingEntryService.submitFromCandidate(any(), any(), any(), any(), any(), any()))
                 .thenThrow(new ComicReadingProviderFailedException(SOURCE_ID, "suwayomi",
                         new RuntimeException("site is down")));
 
-        mockMvc.perform(post(FROM_SEARCH_RESULT_PATH, SLUG)
+        mockMvc.perform(post(FROM_CANDIDATE_PATH, SLUG)
                 .with(jwt().jwt(builder -> builder.subject("1")))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(FROM_SEARCH_RESULT_BODY))
+                .content(FROM_CANDIDATE_BODY))
                 .andExpect(status().isBadGateway())
                 .andExpect(jsonPath("$.type").value(ProblemType.READING_PROVIDER_FAILED));
     }
 
     @Test
-    void submitFromSearchResultReturnsBadRequestWhenTheProviderSaysTheComicDoesNotExist() throws Exception {
+    void submitFromCandidateReturnsBadRequestWhenTheProviderSaysTheComicDoesNotExist() throws Exception {
         when(comicService.findBySlug(SLUG)).thenReturn(Optional.of(comic()));
-        when(comicReadingEntryService.submitFromSearchResult(any(), any(), any(), any(), any(), any()))
+        when(comicReadingEntryService.submitFromCandidate(any(), any(), any(), any(), any(), any()))
                 .thenThrow(new ComicNotFoundInReadingSourceException(SOURCE_ID, "42"));
 
-        mockMvc.perform(post(FROM_SEARCH_RESULT_PATH, SLUG)
+        mockMvc.perform(post(FROM_CANDIDATE_PATH, SLUG)
                 .with(jwt().jwt(builder -> builder.subject("1")))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(FROM_SEARCH_RESULT_BODY))
+                .content(FROM_CANDIDATE_BODY))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.type").value(ProblemType.COMIC_NOT_FOUND_IN_READING_SOURCE));
     }
 
     @Test
-    void submitFromSearchResultReturnsBadRequestWhenThatProviderDoesNotServeTheSource() throws Exception {
+    void submitFromCandidateReturnsBadRequestWhenThatProviderDoesNotServeTheSource() throws Exception {
         when(comicService.findBySlug(SLUG)).thenReturn(Optional.of(comic()));
-        when(comicReadingEntryService.submitFromSearchResult(any(), any(), any(), any(), any(), any()))
+        when(comicReadingEntryService.submitFromCandidate(any(), any(), any(), any(), any(), any()))
                 .thenThrow(new ComicReadingSourceNotSupportedException(SOURCE_ID));
 
-        mockMvc.perform(post(FROM_SEARCH_RESULT_PATH, SLUG)
+        mockMvc.perform(post(FROM_CANDIDATE_PATH, SLUG)
                 .with(jwt().jwt(builder -> builder.subject("1")))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(FROM_SEARCH_RESULT_BODY))
+                .content(FROM_CANDIDATE_BODY))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.type").value(ProblemType.READING_SOURCE_NOT_SUPPORTED));
     }
 
     @Test
-    void submitFromSearchResultReturnsConflictWhenTheEntryAlreadyExists() throws Exception {
+    void submitFromCandidateReturnsConflictWhenTheEntryAlreadyExists() throws Exception {
         when(comicService.findBySlug(SLUG)).thenReturn(Optional.of(comic()));
-        when(comicReadingEntryService.submitFromSearchResult(any(), any(), any(), any(), any(), any()))
+        when(comicReadingEntryService.submitFromCandidate(any(), any(), any(), any(), any(), any()))
                 .thenThrow(new DuplicateComicReadingEntryException(COMIC_ID, SOURCE_ID,
                         "https://mangadex.org/title/123"));
 
-        mockMvc.perform(post(FROM_SEARCH_RESULT_PATH, SLUG)
+        mockMvc.perform(post(FROM_CANDIDATE_PATH, SLUG)
                 .with(jwt().jwt(builder -> builder.subject("1")))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(FROM_SEARCH_RESULT_BODY))
+                .content(FROM_CANDIDATE_BODY))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.type").value(ProblemType.DUPLICATE_READING_ENTRY));
     }
 
     @Test
-    void submitFromSearchResultReturnsConflictWhenTheSourceIsNotApproved() throws Exception {
+    void submitFromCandidateReturnsConflictWhenTheSourceIsNotApproved() throws Exception {
         when(comicService.findBySlug(SLUG)).thenReturn(Optional.of(comic()));
-        when(comicReadingEntryService.submitFromSearchResult(any(), any(), any(), any(), any(), any()))
+        when(comicReadingEntryService.submitFromCandidate(any(), any(), any(), any(), any(), any()))
                 .thenThrow(new ComicReadingSourceNotApprovedException(SOURCE_ID, ComicReadingSourceStatus.PENDING));
 
-        mockMvc.perform(post(FROM_SEARCH_RESULT_PATH, SLUG)
+        mockMvc.perform(post(FROM_CANDIDATE_PATH, SLUG)
                 .with(jwt().jwt(builder -> builder.subject("1")))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(FROM_SEARCH_RESULT_BODY))
+                .content(FROM_CANDIDATE_BODY))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.type").value(ProblemType.READING_SOURCE_NOT_APPROVED));
     }

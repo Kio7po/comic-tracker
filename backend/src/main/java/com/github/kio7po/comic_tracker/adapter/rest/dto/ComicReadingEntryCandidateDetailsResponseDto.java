@@ -4,7 +4,7 @@ import java.time.Instant;
 
 import com.github.kio7po.comic_tracker.domain.enums.ComicStatus;
 
-public record ComicReadingSearchResultDetailsResponseDto(
+public record ComicReadingEntryCandidateDetailsResponseDto(
         String title,
         String url,
         Integer availableChapters,

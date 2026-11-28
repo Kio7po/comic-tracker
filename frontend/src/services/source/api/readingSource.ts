@@ -1,8 +1,8 @@
 import { apiFetch } from '@/common/api/client';
 import type { SortDirection } from '@/common/api/SortDirection';
 import type {
-  ComicReadingSearchListing,
-  ComicReadingSearchResultDetails,
+  ComicReadingEntryCandidateListing,
+  ComicReadingEntryCandidateDetails,
   ComicReadingSource,
   ComicReadingSourceModeration,
   ComicReadingSourceSortField,
@@ -45,24 +45,24 @@ export function search(
   sourceId: number,
   keywords: string,
   options?: { signal?: AbortSignal },
-): Promise<ComicReadingSearchListing> {
+): Promise<ComicReadingEntryCandidateListing> {
   const query = new URLSearchParams({ keywords });
 
-  return apiFetch<ComicReadingSearchListing>(`/reading-sources/${sourceId}/search?${query.toString()}`, {
+  return apiFetch<ComicReadingEntryCandidateListing>(`/reading-sources/${sourceId}/search?${query.toString()}`, {
     signal: options?.signal,
   });
 }
 
-export function findSearchResultDetails(
+export function findCandidateDetails(
   sourceId: number,
   providerKey: string,
   externalId: string,
   options?: { signal?: AbortSignal },
-): Promise<ComicReadingSearchResultDetails> {
+): Promise<ComicReadingEntryCandidateDetails> {
   const query = new URLSearchParams({ providerKey, externalId });
 
-  return apiFetch<ComicReadingSearchResultDetails>(
-    `/reading-sources/${sourceId}/search-result-details?${query.toString()}`,
+  return apiFetch<ComicReadingEntryCandidateDetails>(
+    `/reading-sources/${sourceId}/candidate-details?${query.toString()}`,
     { signal: options?.signal },
   );
 }

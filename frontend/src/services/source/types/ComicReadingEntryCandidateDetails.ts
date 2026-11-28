@@ -1,6 +1,6 @@
 import type { ComicStatus } from '@/services/comic/types';
 
-export interface ComicReadingSearchResultDetails {
+export interface ComicReadingEntryCandidateDetails {
   title: string | null;
   url: string | null;
   availableChapters: number | null;

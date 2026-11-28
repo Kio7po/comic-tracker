@@ -3,7 +3,7 @@ import type { PageResponse } from '@/common/api/PageResponse';
 import type { SortDirection } from '@/common/api/SortDirection';
 import type {
   ComicReadingEntry,
-  ComicReadingEntryFromSearchResultRequest,
+  ComicReadingEntryFromCandidateRequest,
   ComicReadingEntryModeration,
   ComicReadingEntryRequest,
   ComicReadingEntrySortField,
@@ -30,11 +30,11 @@ export function submit(slug: string, request: ComicReadingEntryRequest): Promise
   });
 }
 
-export function submitFromSearchResult(
+export function submitFromCandidate(
   slug: string,
-  request: ComicReadingEntryFromSearchResultRequest,
+  request: ComicReadingEntryFromCandidateRequest,
 ): Promise<ComicReadingEntry> {
-  return apiFetch<ComicReadingEntry>(`/comics/${encodeURIComponent(slug)}/reading-entries/from-search-result`, {
+  return apiFetch<ComicReadingEntry>(`/comics/${encodeURIComponent(slug)}/reading-entries/from-candidate`, {
     method: 'POST',
     body: request,
   });

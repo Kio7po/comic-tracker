@@ -7,6 +7,6 @@ import org.jspecify.annotations.Nullable;
  * @param url null when the site doesn't give it in a search listing.
  * @param cover null when the site gives no cover in a search listing.
  */
-public record ComicReadingSearchResult(@Nullable String externalId, String title, @Nullable String url,
+public record ComicReadingEntryCandidate(@Nullable String externalId, String title, @Nullable String url,
         @Nullable ComicReadingCoverLocation cover) {
 }

@@ -12,8 +12,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.github.kio7po.comic_tracker.adapter.rest.dto.ComicReadingSearchListingResponseDto;
-import com.github.kio7po.comic_tracker.adapter.rest.dto.ComicReadingSearchResultDetailsResponseDto;
+import com.github.kio7po.comic_tracker.adapter.rest.dto.ComicReadingEntryCandidateListingResponseDto;
+import com.github.kio7po.comic_tracker.adapter.rest.dto.ComicReadingEntryCandidateDetailsResponseDto;
 import com.github.kio7po.comic_tracker.adapter.rest.dto.ComicReadingSourceModerationResponseDto;
 import com.github.kio7po.comic_tracker.adapter.rest.dto.ComicReadingSourceResponseDto;
 import com.github.kio7po.comic_tracker.adapter.rest.dto.ComicReadingSourceSyncResponseDto;
@@ -59,18 +59,18 @@ public class ComicReadingSourceController {
     }
 
     @GetMapping("/reading-sources/{id}/search")
-    public ComicReadingSearchListingResponseDto search(@PathVariable Long id,
+    public ComicReadingEntryCandidateListingResponseDto search(@PathVariable Long id,
             @RequestParam @NotBlank @Size(max = 255) String keywords) {
-        return ComicReadingSourceMapper.toSearchListingResponseDto(comicReadingSourceService.search(id, keywords),
+        return ComicReadingSourceMapper.toEntryCandidateListingResponseDto(comicReadingSourceService.search(id, keywords),
                 coverUrlSigner);
     }
 
-    @GetMapping("/reading-sources/{id}/search-result-details")
-    public ComicReadingSearchResultDetailsResponseDto searchResultDetails(@PathVariable Long id,
+    @GetMapping("/reading-sources/{id}/candidate-details")
+    public ComicReadingEntryCandidateDetailsResponseDto candidateDetails(@PathVariable Long id,
             @RequestParam @NotBlank @Size(max = 64) String providerKey,
             @RequestParam @NotBlank @Size(max = 255) String externalId) {
-        return ComicReadingSourceMapper.toSearchResultDetailsResponseDto(
-                comicReadingSourceService.fetchSearchResultDetails(id, providerKey, externalId));
+        return ComicReadingSourceMapper.toEntryCandidateDetailsResponseDto(
+                comicReadingSourceService.fetchCandidateDetails(id, providerKey, externalId));
     }
 
     @PostMapping("/moderation/reading-sources/sync")

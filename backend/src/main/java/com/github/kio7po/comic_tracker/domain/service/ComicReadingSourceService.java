@@ -54,7 +54,7 @@ public class ComicReadingSourceService {
      * @throws ComicReadingSourceNotApprovedException if the source isn't approved.
      * @throws ComicReadingSourceNotSupportedException if no provider serves the source.
      */
-    public ComicReadingSearchListing search(Long sourceId, String keywords) {
+    public ComicReadingEntryCandidateListing search(Long sourceId, String keywords) {
         ComicReadingSource source = comicReadingSourceRepository.findById(sourceId)
                 .orElseThrow(() -> new ComicReadingSourceNotFoundException(sourceId));
 
@@ -75,7 +75,7 @@ public class ComicReadingSourceService {
      * @throws ComicReadingProviderFailedException if the provider couldn't answer.
      */
     // Sin @Transactional, por lo mismo que search: la llamada al provider no debe retener una conexión de BD.
-    public ComicReadingEntryDetails fetchSearchResultDetails(Long sourceId, String providerKey, String externalId) {
+    public ComicReadingEntryDetails fetchCandidateDetails(Long sourceId, String providerKey, String externalId) {
         ComicReadingSource source = comicReadingSourceRepository.findById(sourceId)
                 .orElseThrow(() -> new ComicReadingSourceNotFoundException(sourceId));
 

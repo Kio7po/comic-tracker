@@ -24,7 +24,7 @@ import com.github.kio7po.comic_tracker.domain.port.persistence.ComicReadingEntry
 import com.github.kio7po.comic_tracker.domain.port.persistence.ComicReadingSourceProviderReferenceRepository;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingEntryTarget;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingProvider;
-import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingSearchResult;
+import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingEntryCandidate;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingEntryDetails;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingSourceTarget;
 
@@ -116,12 +116,12 @@ public class ComicReadingProviderRegistry {
     /**
      * @throws ComicReadingSourceNotSupportedException if no provider serves the source.
      */
-    public ComicReadingSearchListing search(ComicReadingSource source, String keywords) {
+    public ComicReadingEntryCandidateListing search(ComicReadingSource source, String keywords) {
         ProviderChosenForSource chosen = chooseProviderFor(source, loadSourceExternalIds(source))
                 .orElseThrow(() -> new ComicReadingSourceNotSupportedException(source.getId()));
-        List<ComicReadingSearchResult> results = chosen.provider()
+        List<ComicReadingEntryCandidate> results = chosen.provider()
                 .search(new ComicReadingSourceTarget(source.getUrl(), chosen.sourceExternalId()), keywords);
-        return new ComicReadingSearchListing(chosen.provider().key(), results);
+        return new ComicReadingEntryCandidateListing(chosen.provider().key(), results);
     }
 
     private DiscoveryOutcome discover(ComicReadingProvider provider) {

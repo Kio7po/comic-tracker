@@ -22,7 +22,7 @@ import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingCoverProvi
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingEntryDetails;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingEntryTarget;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingProvider;
-import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingSearchResult;
+import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingEntryCandidate;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingSourceDescriptor;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingSourceTarget;
 
@@ -86,11 +86,11 @@ public class SuwayomiComicReadingProvider implements ComicReadingProvider, Comic
      * @return the first page of results only, up to what the site's extension returns per page.
      */
     @Override
-    public List<ComicReadingSearchResult> search(ComicReadingSourceTarget source, String keywords) {
+    public List<ComicReadingEntryCandidate> search(ComicReadingSourceTarget source, String keywords) {
         String suwayomiSourceId = resolveSuwayomiSourceId(source);
         SuwayomiSearchPageDto firstPage = rateLimiterOfSuwayomiSource(suwayomiSourceId)
                 .execute(() -> client.searchSourceMangas(suwayomiSourceId, keywords));
-        return firstPage.mangas().stream().map(SuwayomiComicReadingMapper::toReadingSearchResult).toList();
+        return firstPage.mangas().stream().map(SuwayomiComicReadingMapper::toEntryCandidate).toList();
     }
 
     /**

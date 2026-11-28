@@ -13,7 +13,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import com.github.kio7po.comic_tracker.domain.enums.ComicStatus;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingCoverLocation;
-import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingSearchResult;
+import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingEntryCandidate;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingEntryDetails;
 
 class OlympusComicReadingMapperTest {
@@ -21,10 +21,10 @@ class OlympusComicReadingMapperTest {
     private static final String BASE_URL = "https://olympusxyz.com";
 
     @Test
-    void toSearchResult_buildsTheComicPageUrlFromTheSlugAndUsesTheIdAsExternalId() {
+    void toEntryCandidate_buildsTheComicPageUrlFromTheSlugAndUsesTheIdAsExternalId() {
         OlympusMangaDto dto = new OlympusMangaDto(42L, "Berserk", "berserk", "comic", null, null, null);
 
-        ComicReadingSearchResult result = OlympusComicReadingMapper.toSearchResult(dto, BASE_URL);
+        ComicReadingEntryCandidate result = OlympusComicReadingMapper.toEntryCandidate(dto, BASE_URL);
 
         assertThat(result.externalId()).isEqualTo("42");
         assertThat(result.title()).isEqualTo("Berserk");
@@ -32,11 +32,11 @@ class OlympusComicReadingMapperTest {
     }
 
     @Test
-    void toSearchResult_givesTheCoverAsAPublicUrl() {
+    void toEntryCandidate_givesTheCoverAsAPublicUrl() {
         OlympusMangaDto dto = new OlympusMangaDto(42L, "Berserk", "berserk", "comic", null, null,
                 "https://media.imagesolymp.xyz/comics/covers/42/berserk.webp");
 
-        ComicReadingSearchResult result = OlympusComicReadingMapper.toSearchResult(dto, BASE_URL);
+        ComicReadingEntryCandidate result = OlympusComicReadingMapper.toEntryCandidate(dto, BASE_URL);
 
         assertThat(result.cover()).isEqualTo(
                 new ComicReadingCoverLocation.PublicUrl("https://media.imagesolymp.xyz/comics/covers/42/berserk.webp"));
@@ -45,17 +45,17 @@ class OlympusComicReadingMapperTest {
     @ParameterizedTest(name = "cover: [{0}]")
     @NullAndEmptySource
     @ValueSource(strings = "   ")
-    void toSearchResult_leavesTheCoverNullWhenOlympusGivesNone(String cover) {
+    void toEntryCandidate_leavesTheCoverNullWhenOlympusGivesNone(String cover) {
         OlympusMangaDto dto = new OlympusMangaDto(42L, "Berserk", "berserk", "comic", null, null, cover);
 
-        assertThat(OlympusComicReadingMapper.toSearchResult(dto, BASE_URL).cover()).isNull();
+        assertThat(OlympusComicReadingMapper.toEntryCandidate(dto, BASE_URL).cover()).isNull();
     }
 
     @Test
-    void toSearchResult_leavesTheExternalIdNullWhenTheSeriesHasNoId() {
+    void toEntryCandidate_leavesTheExternalIdNullWhenTheSeriesHasNoId() {
         OlympusMangaDto dto = new OlympusMangaDto(null, "Berserk", "berserk", "comic", null, null, null);
 
-        ComicReadingSearchResult result = OlympusComicReadingMapper.toSearchResult(dto, BASE_URL);
+        ComicReadingEntryCandidate result = OlympusComicReadingMapper.toEntryCandidate(dto, BASE_URL);
 
         assertThat(result.externalId()).isNull();
     }

@@ -14,7 +14,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import com.github.kio7po.comic_tracker.domain.enums.ComicStatus;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingCoverLocation;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingEntryDetails;
-import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingSearchResult;
+import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingEntryCandidate;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingSourceDescriptor;
 
 class SuwayomiComicReadingMapperTest {
@@ -35,8 +35,8 @@ class SuwayomiComicReadingMapperTest {
     }
 
     @Test
-    void toReadingSearchResult_usesTheMangaIdAsExternalId() {
-        ComicReadingSearchResult result = SuwayomiComicReadingMapper.toReadingSearchResult(MANGA);
+    void toEntryCandidate_usesTheMangaIdAsExternalId() {
+        ComicReadingEntryCandidate result = SuwayomiComicReadingMapper.toEntryCandidate(MANGA);
 
         assertThat(result.externalId()).isEqualTo("7");
         assertThat(result.title()).isEqualTo("Solo Leveling");
@@ -44,19 +44,19 @@ class SuwayomiComicReadingMapperTest {
     }
 
     @Test
-    void toReadingSearchResult_leavesTheUrlNullWhenSuwayomiHasNotFetchedTheWorkPage() {
-        ComicReadingSearchResult result = SuwayomiComicReadingMapper
-                .toReadingSearchResult(new SuwayomiMangaDto(7, "Solo Leveling", null, null, null, null, null));
+    void toEntryCandidate_leavesTheUrlNullWhenSuwayomiHasNotFetchedTheWorkPage() {
+        ComicReadingEntryCandidate result = SuwayomiComicReadingMapper
+                .toEntryCandidate(new SuwayomiMangaDto(7, "Solo Leveling", null, null, null, null, null));
 
         assertThat(result.url()).isNull();
     }
 
     @Test
-    void toReadingSearchResult_marksTheCoverAsServedByTheProviderUsingTheWorkId() {
+    void toEntryCandidate_marksTheCoverAsServedByTheProviderUsingTheWorkId() {
         SuwayomiMangaDto manga = new SuwayomiMangaDto(7, "Solo Leveling", MANGA.realUrl(),
                 "/api/v1/manga/7/thumbnail", null, null, null);
 
-        ComicReadingSearchResult result = SuwayomiComicReadingMapper.toReadingSearchResult(manga);
+        ComicReadingEntryCandidate result = SuwayomiComicReadingMapper.toEntryCandidate(manga);
 
         assertThat(result.cover()).isEqualTo(new ComicReadingCoverLocation.ServedByProvider("7"));
     }
@@ -64,11 +64,11 @@ class SuwayomiComicReadingMapperTest {
     @ParameterizedTest(name = "thumbnailUrl: [{0}]")
     @NullAndEmptySource
     @ValueSource(strings = "   ")
-    void toReadingSearchResult_leavesTheCoverNullWhenSuwayomiGivesNoThumbnail(String thumbnailUrl) {
+    void toEntryCandidate_leavesTheCoverNullWhenSuwayomiGivesNoThumbnail(String thumbnailUrl) {
         SuwayomiMangaDto manga = new SuwayomiMangaDto(7, "Solo Leveling", MANGA.realUrl(), thumbnailUrl, null,
                 null, null);
 
-        assertThat(SuwayomiComicReadingMapper.toReadingSearchResult(manga).cover()).isNull();
+        assertThat(SuwayomiComicReadingMapper.toEntryCandidate(manga).cover()).isNull();
     }
 
     @Test

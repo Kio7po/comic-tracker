@@ -63,14 +63,14 @@ Authorization: Bearer {{login.response.body.$.access_token}}
 # remote site, so it is meant to be made when the user opens a result, not for every result.
 
 ### Details of the first result of the search above -> 200 { title, url, availableChapters, latestChapterAt }
-GET {{host}}/api/reading-sources/{{sourceId}}/search-result-details?providerKey={{search.response.body.$.providerKey}}&externalId={{search.response.body.$.results[0].externalId}}
+GET {{host}}/api/reading-sources/{{sourceId}}/candidate-details?providerKey={{search.response.body.$.providerKey}}&externalId={{search.response.body.$.results[0].externalId}}
 Authorization: Bearer {{login.response.body.$.access_token}}
 
 ### Details - no Authorization header -> 401
-GET {{host}}/api/reading-sources/{{sourceId}}/search-result-details?providerKey={{search.response.body.$.providerKey}}&externalId={{search.response.body.$.results[0].externalId}}
+GET {{host}}/api/reading-sources/{{sourceId}}/candidate-details?providerKey={{search.response.body.$.providerKey}}&externalId={{search.response.body.$.results[0].externalId}}
 
 ### Details - a work that doesn't exist for that provider -> 400 (comic-not-found-in-reading-source) or 502 if it can't tell
-GET {{host}}/api/reading-sources/{{sourceId}}/search-result-details?providerKey={{search.response.body.$.providerKey}}&externalId=999999999
+GET {{host}}/api/reading-sources/{{sourceId}}/candidate-details?providerKey={{search.response.body.$.providerKey}}&externalId=999999999
 Authorization: Bearer {{login.response.body.$.access_token}}
 
 # ─── Create the entry from a search result: no url needed, the provider that ran the search hydrates it ───
@@ -83,7 +83,7 @@ Content-Type: {{contentType}}
 ### Create an entry from the first result of the search above -> 201, hydrated (title, chapters, url)
 # The request carries the providerKey of the search, because the externalId is only valid for that provider.
 # If the provider can't hydrate the work the entry is NOT created (502, or 400 if the work no longer exists).
-POST {{host}}/api/comics/{{importComic.response.body.$.slug}}/reading-entries/from-search-result
+POST {{host}}/api/comics/{{importComic.response.body.$.slug}}/reading-entries/from-candidate
 Content-Type: {{contentType}}
 Authorization: Bearer {{login.response.body.$.access_token}}
 
@@ -95,7 +95,7 @@ Authorization: Bearer {{login.response.body.$.access_token}}
 }
 
 ### Create an entry from a search result - same work again -> 409 (DuplicateComicReadingEntryException)
-POST {{host}}/api/comics/{{importComic.response.body.$.slug}}/reading-entries/from-search-result
+POST {{host}}/api/comics/{{importComic.response.body.$.slug}}/reading-entries/from-candidate
 Content-Type: {{contentType}}
 Authorization: Bearer {{login.response.body.$.access_token}}
 
@@ -107,7 +107,7 @@ Authorization: Bearer {{login.response.body.$.access_token}}
 }
 
 ### Create an entry from a search result - a providerKey that serves no such source -> 400 (reading-source-not-supported)
-POST {{host}}/api/comics/{{importComic.response.body.$.slug}}/reading-entries/from-search-result
+POST {{host}}/api/comics/{{importComic.response.body.$.slug}}/reading-entries/from-candidate
 Content-Type: {{contentType}}
 Authorization: Bearer {{login.response.body.$.access_token}}
 
@@ -119,7 +119,7 @@ Authorization: Bearer {{login.response.body.$.access_token}}
 }
 
 ### Create an entry from a search result - no Authorization header -> 401
-POST {{host}}/api/comics/{{importComic.response.body.$.slug}}/reading-entries/from-search-result
+POST {{host}}/api/comics/{{importComic.response.body.$.slug}}/reading-entries/from-candidate
 Content-Type: {{contentType}}
 
 {

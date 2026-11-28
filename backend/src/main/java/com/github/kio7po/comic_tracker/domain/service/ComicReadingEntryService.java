@@ -121,7 +121,7 @@ public class ComicReadingEntryService {
      * @throws DuplicateComicReadingEntryException if the comic already has an entry for that work in the source.
      */
     @Transactional
-    public ComicReadingEntry submitFromSearchResult(Long comicId, Long sourceId, String providerKey,
+    public ComicReadingEntry submitFromCandidate(Long comicId, Long sourceId, String providerKey,
             String externalId, String locale, Long contributorId) {
         Comic comic = comicRepository.findById(comicId).orElseThrow(() -> new ComicNotFoundException(comicId));
         ComicReadingSource source = comicReadingSourceRepository.findById(sourceId)

@@ -30,7 +30,7 @@ import com.github.kio7po.comic_tracker.domain.port.persistence.ComicReadingSourc
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingEntryDetails;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingEntryTarget;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingProvider;
-import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingSearchResult;
+import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingEntryCandidate;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingSourceDescriptor;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingSourceTarget;
 
@@ -500,13 +500,13 @@ class ComicReadingProviderRegistryTest {
     @Test
     void search_usesTheProviderChosenForTheSourceAndReportsItsKey() {
         ComicReadingSource source = source(1L, SOURCE_URL);
-        ComicReadingSearchResult result = new ComicReadingSearchResult("7", "Berserk", null, null);
+        ComicReadingEntryCandidate result = new ComicReadingEntryCandidate("7", "Berserk", null, null);
         when(sourceReferenceRepository.findBySourceIn(List.of(source)))
                 .thenReturn(List.of(sourceReference(source, "second", "s-9")));
         when(second.search(new ComicReadingSourceTarget(SOURCE_URL, "s-9"), "berserk")).thenReturn(List.of(result));
 
         assertThat(registry.search(source, "berserk"))
-                .isEqualTo(new ComicReadingSearchListing("second", List.of(result)));
+                .isEqualTo(new ComicReadingEntryCandidateListing("second", List.of(result)));
     }
 
     @Test

@@ -27,7 +27,7 @@ import io.github.resilience4j.ratelimiter.RequestNotPermitted;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingCoverImage;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingEntryDetails;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingEntryTarget;
-import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingSearchResult;
+import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingEntryCandidate;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingSourceDescriptor;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingSourceTarget;
 
@@ -321,10 +321,10 @@ class SuwayomiComicReadingProviderTest {
                         ] } } }
                         """.formatted(COMIC_URL), MediaType.APPLICATION_JSON));
 
-        List<ComicReadingSearchResult> results = provider().search(LINKED_SOURCE, "solo");
+        List<ComicReadingEntryCandidate> results = provider().search(LINKED_SOURCE, "solo");
 
-        assertThat(results).containsExactly(new ComicReadingSearchResult("1", "Level Up Alone", null, null),
-                new ComicReadingSearchResult("2", "Solo Leveling", COMIC_URL, null));
+        assertThat(results).containsExactly(new ComicReadingEntryCandidate("1", "Level Up Alone", null, null),
+                new ComicReadingEntryCandidate("2", "Solo Leveling", COMIC_URL, null));
         server.verify();
     }
 

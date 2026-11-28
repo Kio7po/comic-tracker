@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { search } from '@/services/source/api/readingSource';
-import type { ComicReadingSearchListing, ComicReadingSource } from '@/services/source/types';
+import type { ComicReadingEntryCandidateListing, ComicReadingSource } from '@/services/source/types';
 import { ApiError, ProblemType } from '@/common/api';
 import { MAX_CONCURRENT_SOURCE_SEARCHES, searchEntryCandidates, type SourceSearchOutcome } from './searchEntryCandidates';
 
@@ -20,7 +20,7 @@ function sourceWithId(id: number): ComicReadingSource {
   };
 }
 
-function listing(...externalIds: (string | null)[]): ComicReadingSearchListing {
+function listing(...externalIds: (string | null)[]): ComicReadingEntryCandidateListing {
   return {
     providerKey: 'suwayomi',
     results: externalIds.map((externalId, index) => ({

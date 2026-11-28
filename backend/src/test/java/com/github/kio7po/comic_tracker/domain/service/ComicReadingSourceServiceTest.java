@@ -33,7 +33,7 @@ import com.github.kio7po.comic_tracker.domain.port.persistence.ComicReadingEntry
 import com.github.kio7po.comic_tracker.domain.port.persistence.ComicReadingSourceRepository;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingEntryDetails;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingEntryTarget;
-import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingSearchResult;
+import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingEntryCandidate;
 
 @ExtendWith(MockitoExtension.class)
 class ComicReadingSourceServiceTest {
@@ -62,8 +62,8 @@ class ComicReadingSourceServiceTest {
     void searchReturnsTheListingOfTheRegistryForAnApprovedSource() {
         ComicReadingSource source = new ComicReadingSource();
         source.setStatus(ComicReadingSourceStatus.APPROVED);
-        ComicReadingSearchListing listing = new ComicReadingSearchListing("suwayomi",
-                List.of(new ComicReadingSearchResult("7", "Berserk", null, null)));
+        ComicReadingEntryCandidateListing listing = new ComicReadingEntryCandidateListing("suwayomi",
+                List.of(new ComicReadingEntryCandidate("7", "Berserk", null, null)));
         when(comicReadingSourceRepository.findById(SOURCE_ID)).thenReturn(Optional.of(source));
         when(readingProviderRegistry.search(source, "berserk")).thenReturn(listing);
 
@@ -92,7 +92,7 @@ class ComicReadingSourceServiceTest {
     }
 
     @Test
-    void fetchSearchResultDetailsReturnsTheDetailsTheProviderGives() {
+    void fetchCandidateDetailsReturnsTheDetailsTheProviderGives() {
         ComicReadingSource source = new ComicReadingSource();
         source.setStatus(ComicReadingSourceStatus.APPROVED);
         ComicReadingEntryDetails details = new ComicReadingEntryDetails("42", "https://example.com/berserk",
@@ -101,40 +101,40 @@ class ComicReadingSourceServiceTest {
         when(readingProviderRegistry.fetchFromProvider(source, "suwayomi", new ComicReadingEntryTarget(null, "42")))
                 .thenReturn(new FetchOutcome.Found(new FetchedEntry("suwayomi", details)));
 
-        assertThat(comicReadingSourceService.fetchSearchResultDetails(SOURCE_ID, "suwayomi", "42"))
+        assertThat(comicReadingSourceService.fetchCandidateDetails(SOURCE_ID, "suwayomi", "42"))
                 .isSameAs(details);
     }
 
     @Test
-    void fetchSearchResultDetailsThrowsWhenTheSourceDoesNotExist() {
+    void fetchCandidateDetailsThrowsWhenTheSourceDoesNotExist() {
         when(comicReadingSourceRepository.findById(SOURCE_ID)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> comicReadingSourceService.fetchSearchResultDetails(SOURCE_ID, "suwayomi", "42"))
+        assertThatThrownBy(() -> comicReadingSourceService.fetchCandidateDetails(SOURCE_ID, "suwayomi", "42"))
                 .isInstanceOf(ComicReadingSourceNotFoundException.class);
         verify(readingProviderRegistry, never()).fetchFromProvider(any(), any(), any());
     }
 
     @ParameterizedTest
     @EnumSource(value = ComicReadingSourceStatus.class, names = "APPROVED", mode = EnumSource.Mode.EXCLUDE)
-    void fetchSearchResultDetailsThrowsWhenTheSourceIsNotApproved(ComicReadingSourceStatus status) {
+    void fetchCandidateDetailsThrowsWhenTheSourceIsNotApproved(ComicReadingSourceStatus status) {
         ComicReadingSource source = new ComicReadingSource();
         source.setStatus(status);
         when(comicReadingSourceRepository.findById(SOURCE_ID)).thenReturn(Optional.of(source));
 
-        assertThatThrownBy(() -> comicReadingSourceService.fetchSearchResultDetails(SOURCE_ID, "suwayomi", "42"))
+        assertThatThrownBy(() -> comicReadingSourceService.fetchCandidateDetails(SOURCE_ID, "suwayomi", "42"))
                 .isInstanceOf(ComicReadingSourceNotApprovedException.class);
         verify(readingProviderRegistry, never()).fetchFromProvider(any(), any(), any());
     }
 
     @Test
-    void fetchSearchResultDetailsThrowsWhenTheProviderFails() {
+    void fetchCandidateDetailsThrowsWhenTheProviderFails() {
         ComicReadingSource source = new ComicReadingSource();
         source.setStatus(ComicReadingSourceStatus.APPROVED);
         when(comicReadingSourceRepository.findById(SOURCE_ID)).thenReturn(Optional.of(source));
         when(readingProviderRegistry.fetchFromProvider(source, "suwayomi", new ComicReadingEntryTarget(null, "42")))
                 .thenReturn(new FetchOutcome.Failed(new RuntimeException("site is down")));
 
-        assertThatThrownBy(() -> comicReadingSourceService.fetchSearchResultDetails(SOURCE_ID, "suwayomi", "42"))
+        assertThatThrownBy(() -> comicReadingSourceService.fetchCandidateDetails(SOURCE_ID, "suwayomi", "42"))
                 .isInstanceOf(ComicReadingProviderFailedException.class);
     }
 

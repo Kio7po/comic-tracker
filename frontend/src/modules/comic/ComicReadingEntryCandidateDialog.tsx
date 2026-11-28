@@ -2,9 +2,9 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { Activity, Calendar, ExternalLink as ExternalLinkIcon, Globe, Layers, Users } from 'lucide-react';
-import { submitFromSearchResult } from '@/services/source/api/readingEntry';
-import { findSearchResultDetails } from '@/services/source/api/readingSource';
-import type { ComicReadingSearchResultDetails } from '@/services/source/types';
+import { submitFromCandidate } from '@/services/source/api/readingEntry';
+import { findCandidateDetails } from '@/services/source/api/readingSource';
+import type { ComicReadingEntryCandidateDetails } from '@/services/source/types';
 import { ApiError, ProblemType } from '@/common/api';
 import { MOBILE_QUERY, useMediaQuery } from '@/common/hooks/useMediaQuery';
 import { formatRelativeTime } from '@/common/lib/formatRelativeTime';
@@ -51,7 +51,7 @@ function ComicReadingEntryCandidateDialog({
   const isMobile = useMediaQuery(MOBILE_QUERY);
   const { source, providerKey, candidate } = selection;
 
-  const [details, setDetails] = useState<ComicReadingSearchResultDetails | null>(null);
+  const [details, setDetails] = useState<ComicReadingEntryCandidateDetails | null>(null);
   const [isLoadingDetails, setIsLoadingDetails] = useState(true);
   // The language of the content, not of the interface: starts from the user's preferred reading language.
   const [locale, setLocale] = useState(() => user?.locale ?? i18n.language.split('-')[0]);
@@ -61,7 +61,7 @@ function ComicReadingEntryCandidateDialog({
   useEffect(() => {
     const controller = new AbortController();
 
-    findSearchResultDetails(source.id, providerKey, candidate.externalId, { signal: controller.signal })
+    findCandidateDetails(source.id, providerKey, candidate.externalId, { signal: controller.signal })
       .then(setDetails)
       .catch(() => {
         // Left as null: the candidate still shows up and can be suggested, saying the details didn't load.
@@ -83,7 +83,7 @@ function ComicReadingEntryCandidateDialog({
     setSubmitError(null);
 
     try {
-      await submitFromSearchResult(comicSlug, {
+      await submitFromCandidate(comicSlug, {
         sourceId: source.id,
         providerKey,
         externalId: candidate.externalId,

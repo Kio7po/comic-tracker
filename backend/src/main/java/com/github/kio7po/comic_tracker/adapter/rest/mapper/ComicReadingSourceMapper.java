@@ -2,9 +2,9 @@ package com.github.kio7po.comic_tracker.adapter.rest.mapper;
 
 import java.util.List;
 
-import com.github.kio7po.comic_tracker.adapter.rest.dto.ComicReadingSearchListingResponseDto;
-import com.github.kio7po.comic_tracker.adapter.rest.dto.ComicReadingSearchResultDetailsResponseDto;
-import com.github.kio7po.comic_tracker.adapter.rest.dto.ComicReadingSearchResultResponseDto;
+import com.github.kio7po.comic_tracker.adapter.rest.dto.ComicReadingEntryCandidateListingResponseDto;
+import com.github.kio7po.comic_tracker.adapter.rest.dto.ComicReadingEntryCandidateDetailsResponseDto;
+import com.github.kio7po.comic_tracker.adapter.rest.dto.ComicReadingEntryCandidateResponseDto;
 import com.github.kio7po.comic_tracker.adapter.rest.dto.ComicReadingSourceModerationResponseDto;
 import com.github.kio7po.comic_tracker.adapter.rest.dto.ComicReadingSourceResponseDto;
 import com.github.kio7po.comic_tracker.adapter.rest.dto.ComicReadingSourceSyncResponseDto;
@@ -12,9 +12,9 @@ import com.github.kio7po.comic_tracker.adapter.rest.security.CoverUrlSigner;
 import com.github.kio7po.comic_tracker.domain.entities.ComicReadingSource;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingCoverLocation;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingEntryDetails;
-import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingSearchResult;
+import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingEntryCandidate;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingSourceDescriptor;
-import com.github.kio7po.comic_tracker.domain.service.ComicReadingSearchListing;
+import com.github.kio7po.comic_tracker.domain.service.ComicReadingEntryCandidateListing;
 import com.github.kio7po.comic_tracker.domain.service.ComicReadingSourceSyncReport;
 import com.github.kio7po.comic_tracker.domain.service.DiscoveryOutcome;
 
@@ -42,25 +42,25 @@ public final class ComicReadingSourceMapper {
                 UserMapper.toContributorSummaryResponseDto(source.getContributedBy()));
     }
 
-    public static ComicReadingSearchListingResponseDto toSearchListingResponseDto(ComicReadingSearchListing listing,
+    public static ComicReadingEntryCandidateListingResponseDto toEntryCandidateListingResponseDto(ComicReadingEntryCandidateListing listing,
             CoverUrlSigner coverUrlSigner) {
-        return new ComicReadingSearchListingResponseDto(listing.providerKey(),
+        return new ComicReadingEntryCandidateListingResponseDto(listing.providerKey(),
                 listing.results()
                         .stream()
-                        .map(result -> toSearchResultResponseDto(result, listing.providerKey(), coverUrlSigner))
+                        .map(result -> toEntryCandidateResponseDto(result, listing.providerKey(), coverUrlSigner))
                         .toList());
     }
 
-    public static ComicReadingSearchResultDetailsResponseDto toSearchResultDetailsResponseDto(
+    public static ComicReadingEntryCandidateDetailsResponseDto toEntryCandidateDetailsResponseDto(
             ComicReadingEntryDetails details) {
-        return new ComicReadingSearchResultDetailsResponseDto(details.title(), details.url(),
+        return new ComicReadingEntryCandidateDetailsResponseDto(details.title(), details.url(),
                 details.availableChapters(), details.latestChapterAt(), details.author(), details.status(),
                 details.synopsis());
     }
 
-    private static ComicReadingSearchResultResponseDto toSearchResultResponseDto(ComicReadingSearchResult result,
+    private static ComicReadingEntryCandidateResponseDto toEntryCandidateResponseDto(ComicReadingEntryCandidate result,
             String providerKey, CoverUrlSigner coverUrlSigner) {
-        return new ComicReadingSearchResultResponseDto(result.externalId(), result.title(), result.url(),
+        return new ComicReadingEntryCandidateResponseDto(result.externalId(), result.title(), result.url(),
                 toCoverUrl(result.cover(), providerKey, coverUrlSigner));
     }
 

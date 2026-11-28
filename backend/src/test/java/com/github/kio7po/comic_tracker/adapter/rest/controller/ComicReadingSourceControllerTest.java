@@ -41,9 +41,9 @@ import com.github.kio7po.comic_tracker.domain.exceptions.ComicReadingSourceNotFo
 import com.github.kio7po.comic_tracker.domain.exceptions.ComicReadingSourceNotSupportedException;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingCoverLocation;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingEntryDetails;
-import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingSearchResult;
+import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingEntryCandidate;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingSourceDescriptor;
-import com.github.kio7po.comic_tracker.domain.service.ComicReadingSearchListing;
+import com.github.kio7po.comic_tracker.domain.service.ComicReadingEntryCandidateListing;
 import com.github.kio7po.comic_tracker.domain.service.ComicReadingSourceService;
 import com.github.kio7po.comic_tracker.domain.service.ComicReadingSourceSyncReport;
 import com.github.kio7po.comic_tracker.domain.service.ComicReadingSourceSyncReport.SkipReason;
@@ -134,9 +134,9 @@ class ComicReadingSourceControllerTest {
 
     @Test
     void searchReturnsTheListingMappedToDto() throws Exception {
-        when(comicReadingSourceService.search(SOURCE_ID, "berserk")).thenReturn(new ComicReadingSearchListing(
-                "suwayomi", List.of(new ComicReadingSearchResult("7", "Berserk", null, null),
-                        new ComicReadingSearchResult(null, "Berserk Deluxe", "https://mangadex.org/title/9", null))));
+        when(comicReadingSourceService.search(SOURCE_ID, "berserk")).thenReturn(new ComicReadingEntryCandidateListing(
+                "suwayomi", List.of(new ComicReadingEntryCandidate("7", "Berserk", null, null),
+                        new ComicReadingEntryCandidate(null, "Berserk Deluxe", "https://mangadex.org/title/9", null))));
 
         mockMvc.perform(get("/api/reading-sources/{id}/search", SOURCE_ID)
                 .param("keywords", "berserk")
@@ -160,13 +160,13 @@ class ComicReadingSourceControllerTest {
         // provider (id 7), uno con una URL pública y uno sin portada. El firmador (simulado) devuelve una
         // dirección para ("suwayomi", "7"). Cada coverUrl de la respuesta corresponde a su caso.
         when(coverUrlSigner.signedCoverUrl("suwayomi", "7")).thenReturn("/api/covers/signed-token");
-        when(comicReadingSourceService.search(SOURCE_ID, "berserk")).thenReturn(new ComicReadingSearchListing(
+        when(comicReadingSourceService.search(SOURCE_ID, "berserk")).thenReturn(new ComicReadingEntryCandidateListing(
                 "suwayomi", List.of(
-                        new ComicReadingSearchResult("7", "Berserk", null,
+                        new ComicReadingEntryCandidate("7", "Berserk", null,
                                 new ComicReadingCoverLocation.ServedByProvider("7")),
-                        new ComicReadingSearchResult("9", "Berserk Deluxe", null,
+                        new ComicReadingEntryCandidate("9", "Berserk Deluxe", null,
                                 new ComicReadingCoverLocation.PublicUrl("https://cdn.example.org/9.webp")),
-                        new ComicReadingSearchResult("8", "Berserk Gaiden", null, null))));
+                        new ComicReadingEntryCandidate("8", "Berserk Gaiden", null, null))));
 
         mockMvc.perform(get("/api/reading-sources/{id}/search", SOURCE_ID)
                 .param("keywords", "berserk")
@@ -234,17 +234,17 @@ class ComicReadingSourceControllerTest {
                 .andExpect(jsonPath("$.type").value(ProblemType.READING_SOURCE_NOT_SUPPORTED));
     }
 
-    private static final String DETAILS_PATH = "/api/reading-sources/{id}/search-result-details";
+    private static final String DETAILS_PATH = "/api/reading-sources/{id}/candidate-details";
 
     @Test
-    void searchResultDetailsRequiresAuthentication() throws Exception {
+    void candidateDetailsRequiresAuthentication() throws Exception {
         mockMvc.perform(get(DETAILS_PATH, SOURCE_ID).param("providerKey", "suwayomi").param("externalId", "42"))
                 .andExpect(status().isUnauthorized());
     }
 
     @Test
-    void searchResultDetailsReturnsTheDetailsMappedToDto() throws Exception {
-        when(comicReadingSourceService.fetchSearchResultDetails(SOURCE_ID, "suwayomi", "42"))
+    void candidateDetailsReturnsTheDetailsMappedToDto() throws Exception {
+        when(comicReadingSourceService.fetchCandidateDetails(SOURCE_ID, "suwayomi", "42"))
                 .thenReturn(new ComicReadingEntryDetails("42", "https://mangadex.org/title/7", "Berserk", 374,
                         Instant.parse("2026-11-18T00:00:00Z"), "Kentaro Miura", ComicStatus.COMPLETED,
                         "A mercenary and his sword"));
@@ -275,7 +275,7 @@ class ComicReadingSourceControllerTest {
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("invalidDetailsParams")
-    void searchResultDetailsReturnsBadRequestForInvalidParams(String caseName, String providerKey,
+    void candidateDetailsReturnsBadRequestForInvalidParams(String caseName, String providerKey,
             String externalId) throws Exception {
         MockHttpServletRequestBuilder request = get(DETAILS_PATH, SOURCE_ID)
                 .with(jwt().jwt(builder -> builder.subject("1")));
@@ -290,8 +290,8 @@ class ComicReadingSourceControllerTest {
     }
 
     @Test
-    void searchResultDetailsReturnsNotFoundWhenTheSourceDoesNotExist() throws Exception {
-        when(comicReadingSourceService.fetchSearchResultDetails(SOURCE_ID, "suwayomi", "42"))
+    void candidateDetailsReturnsNotFoundWhenTheSourceDoesNotExist() throws Exception {
+        when(comicReadingSourceService.fetchCandidateDetails(SOURCE_ID, "suwayomi", "42"))
                 .thenThrow(new ComicReadingSourceNotFoundException(SOURCE_ID));
 
         mockMvc.perform(get(DETAILS_PATH, SOURCE_ID)
@@ -303,8 +303,8 @@ class ComicReadingSourceControllerTest {
     }
 
     @Test
-    void searchResultDetailsReturnsConflictWhenTheSourceIsNotApproved() throws Exception {
-        when(comicReadingSourceService.fetchSearchResultDetails(SOURCE_ID, "suwayomi", "42"))
+    void candidateDetailsReturnsConflictWhenTheSourceIsNotApproved() throws Exception {
+        when(comicReadingSourceService.fetchCandidateDetails(SOURCE_ID, "suwayomi", "42"))
                 .thenThrow(new ComicReadingSourceNotApprovedException(SOURCE_ID, ComicReadingSourceStatus.PENDING));
 
         mockMvc.perform(get(DETAILS_PATH, SOURCE_ID)
@@ -316,8 +316,8 @@ class ComicReadingSourceControllerTest {
     }
 
     @Test
-    void searchResultDetailsReturnsBadRequestWhenTheProviderSaysTheComicDoesNotExist() throws Exception {
-        when(comicReadingSourceService.fetchSearchResultDetails(SOURCE_ID, "suwayomi", "42"))
+    void candidateDetailsReturnsBadRequestWhenTheProviderSaysTheComicDoesNotExist() throws Exception {
+        when(comicReadingSourceService.fetchCandidateDetails(SOURCE_ID, "suwayomi", "42"))
                 .thenThrow(new ComicNotFoundInReadingSourceException(SOURCE_ID, "42"));
 
         mockMvc.perform(get(DETAILS_PATH, SOURCE_ID)
@@ -329,8 +329,8 @@ class ComicReadingSourceControllerTest {
     }
 
     @Test
-    void searchResultDetailsReturnsBadRequestWhenThatProviderDoesNotServeTheSource() throws Exception {
-        when(comicReadingSourceService.fetchSearchResultDetails(SOURCE_ID, "suwayomi", "42"))
+    void candidateDetailsReturnsBadRequestWhenThatProviderDoesNotServeTheSource() throws Exception {
+        when(comicReadingSourceService.fetchCandidateDetails(SOURCE_ID, "suwayomi", "42"))
                 .thenThrow(new ComicReadingSourceNotSupportedException(SOURCE_ID));
 
         mockMvc.perform(get(DETAILS_PATH, SOURCE_ID)
@@ -342,8 +342,8 @@ class ComicReadingSourceControllerTest {
     }
 
     @Test
-    void searchResultDetailsReturnsBadGatewayWhenTheProviderFails() throws Exception {
-        when(comicReadingSourceService.fetchSearchResultDetails(SOURCE_ID, "suwayomi", "42"))
+    void candidateDetailsReturnsBadGatewayWhenTheProviderFails() throws Exception {
+        when(comicReadingSourceService.fetchCandidateDetails(SOURCE_ID, "suwayomi", "42"))
                 .thenThrow(new ComicReadingProviderFailedException(SOURCE_ID, "suwayomi",
                         new RuntimeException("site is down")));
 

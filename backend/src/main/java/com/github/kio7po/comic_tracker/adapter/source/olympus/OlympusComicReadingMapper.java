@@ -6,7 +6,7 @@ import java.util.List;
 
 import com.github.kio7po.comic_tracker.domain.enums.ComicStatus;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingCoverLocation;
-import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingSearchResult;
+import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingEntryCandidate;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingEntryDetails;
 
 final class OlympusComicReadingMapper {
@@ -14,8 +14,8 @@ final class OlympusComicReadingMapper {
     private OlympusComicReadingMapper() {
     }
 
-    static ComicReadingSearchResult toSearchResult(OlympusMangaDto dto, String baseUrl) {
-        return new ComicReadingSearchResult(externalId(dto), dto.name(), mangaUrl(baseUrl, dto.slug()),
+    static ComicReadingEntryCandidate toEntryCandidate(OlympusMangaDto dto, String baseUrl) {
+        return new ComicReadingEntryCandidate(externalId(dto), dto.name(), mangaUrl(baseUrl, dto.slug()),
                 toCoverLocation(dto.cover()));
     }
 

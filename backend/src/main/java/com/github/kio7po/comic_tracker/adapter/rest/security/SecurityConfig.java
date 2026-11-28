@@ -35,12 +35,12 @@ public class SecurityConfig {
                     .requestMatchers(HttpMethod.GET, "/api/covers/*").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/reading-sources").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/reading-sources/*/search",
-                            "/api/reading-sources/*/search-result-details").authenticated()
+                            "/api/reading-sources/*/candidate-details").authenticated()
                     .requestMatchers(HttpMethod.GET, "/api/moderation/reading-sources",
                             "/api/moderation/reading-entries").hasRole("ADMIN")
                     .requestMatchers(HttpMethod.POST, "/api/moderation/reading-sources/sync").hasRole("ADMIN")
                     .requestMatchers(HttpMethod.POST, "/api/comics/*/reading-entries",
-                            "/api/comics/*/reading-entries/from-search-result").authenticated()
+                            "/api/comics/*/reading-entries/from-candidate").authenticated()
                     .requestMatchers(HttpMethod.POST, "/api/reading-entries/*/approve",
                             "/api/reading-entries/*/reject").hasRole("ADMIN")
                     .requestMatchers(HttpMethod.POST, "/api/reading-sources/*/approve",

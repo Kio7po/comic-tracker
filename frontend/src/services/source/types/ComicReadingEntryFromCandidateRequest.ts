@@ -1,4 +1,4 @@
-export interface ComicReadingEntryFromSearchResultRequest {
+export interface ComicReadingEntryFromCandidateRequest {
   sourceId: number;
   providerKey: string;
   externalId: string;
