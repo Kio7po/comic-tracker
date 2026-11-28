@@ -9,8 +9,10 @@ import PageTitle from '@/common/components/PageTitle';
 import { Button } from '@/common/components/ui/button';
 import { Input } from '@/common/components/ui/input';
 import { Spinner } from '@/common/components/ui/spinner';
+import ComicReadingEntryCandidateDialog from './ComicReadingEntryCandidateDialog';
 import ComicReadingEntryCandidateGroup from './ComicReadingEntryCandidateGroup';
 import ComicReadingEntryCandidateSearchSummary from './ComicReadingEntryCandidateSearchSummary';
+import type { EntryCandidateSelection } from './searchEntryCandidates';
 import { useComicReadingEntryCandidateSearch } from './useComicReadingEntryCandidateSearch';
 
 function ComicReadingEntryCandidateSearchPage() {
@@ -21,6 +23,7 @@ function ComicReadingEntryCandidateSearchPage() {
   // The searched text lives in the URL so back, reload and sharing recover it. With no text in the URL it searches
   // the comic's own title, so arriving here already starts looking.
   const keywords = searchParams.get('q') ?? comic.title;
+  const [selectedCandidate, setSelectedCandidate] = useState<EntryCandidateSelection | null>(null);
   const [inputValue, setInputValue] = useState(keywords);
   const [previousKeywords, setPreviousKeywords] = useState(keywords);
   // If the URL's text changed for some reason other than this form (e.g. the back button), bring the input along.
@@ -90,7 +93,11 @@ function ComicReadingEntryCandidateSearchPage() {
           discardedCandidatesCount={discardedCandidatesCount}
         />
         {candidateGroups.map((group) => (
-          <ComicReadingEntryCandidateGroup key={group.source.id} group={group} />
+          <ComicReadingEntryCandidateGroup
+            key={group.source.id}
+            group={group}
+            onSelectCandidate={setSelectedCandidate}
+          />
         ))}
         {isSearching && (
           <p className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
@@ -153,6 +160,15 @@ function ComicReadingEntryCandidateSearchPage() {
         </div>
       )}
       <div className="mt-4 sm:mt-6">{renderResults()}</div>
+      {/* One dialog for the whole list, not one per card; the key gives each candidate a clean state. */}
+      {selectedCandidate && (
+        <ComicReadingEntryCandidateDialog
+          key={`${selectedCandidate.source.id}:${selectedCandidate.candidate.externalId}`}
+          comicSlug={comic.slug}
+          selection={selectedCandidate}
+          onClose={() => setSelectedCandidate(null)}
+        />
+      )}
     </PageContainer>
   );
 }

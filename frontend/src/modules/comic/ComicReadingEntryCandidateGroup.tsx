@@ -1,11 +1,19 @@
 import { useTranslation } from 'react-i18next';
 import TruncatedText from '@/common/components/TruncatedText';
 import ComicReadingEntryCandidateCard from './ComicReadingEntryCandidateCard';
-import type { SourceSearchOutcome } from './searchEntryCandidates';
+import type { EntryCandidateSelection, SourceSearchOutcome } from './searchEntryCandidates';
 
 type SourceWithCandidates = Extract<SourceSearchOutcome, { kind: 'withCandidates' }>;
 
-function ComicReadingEntryCandidateGroup({ group }: Readonly<{ group: SourceWithCandidates }>) {
+interface ComicReadingEntryCandidateGroupProps {
+  group: SourceWithCandidates;
+  onSelectCandidate: (selection: EntryCandidateSelection) => void;
+}
+
+function ComicReadingEntryCandidateGroup({
+  group,
+  onSelectCandidate,
+}: Readonly<ComicReadingEntryCandidateGroupProps>) {
   const { t } = useTranslation();
 
   return (
@@ -22,7 +30,10 @@ function ComicReadingEntryCandidateGroup({ group }: Readonly<{ group: SourceWith
       <ul className="flex gap-3 overflow-x-auto pb-2">
         {group.candidates.map((candidate) => (
           <li key={candidate.externalId} className="shrink-0">
-            <ComicReadingEntryCandidateCard candidate={candidate} />
+            <ComicReadingEntryCandidateCard
+              candidate={candidate}
+              onSelect={() => onSelectCandidate({ source: group.source, providerKey: group.providerKey, candidate })}
+            />
           </li>
         ))}
       </ul>

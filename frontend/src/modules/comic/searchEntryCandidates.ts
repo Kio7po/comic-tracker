@@ -16,6 +16,13 @@ export interface EntryCandidate {
   coverUrl: string | null;
 }
 
+/** A candidate the user picked, with what's needed to ask its provider about it and to create the entry. */
+export interface EntryCandidateSelection {
+  source: ComicReadingSource;
+  providerKey: string;
+  candidate: EntryCandidate;
+}
+
 export type SourceSearchOutcome =
   | {
       kind: 'withCandidates';

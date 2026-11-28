@@ -309,6 +309,24 @@
     "candidatesCount_one": "{{count}} result",
     "candidatesCount_other": "{{count}} results",
     "coverUnavailable": "Cover not available",
+    "dialog": {
+      "detailsError": "Couldn't load the details of this result.",
+      "source": "Source",
+      "author": "Author",
+      "status": "Status",
+      "openSite": "Open on the site",
+      "locale": "Language",
+      "localePlaceholder": "Search for a language…",
+      "noLanguagesFound": "No languages found.",
+      "suggest": "Suggest",
+      "suggesting": "Suggesting…",
+      "success": "Thanks! Your suggestion has been submitted and is pending review.",
+      "errors": {
+        "duplicate": "This work was already suggested.",
+        "providerFailed": "The source didn't answer. Try again in a moment.",
+        "generic": "Couldn't submit your suggestion. Please try again."
+      }
+    },
     "summary": {
       "candidates_one": "{{count}} result",
       "candidates_other": "{{count}} results",

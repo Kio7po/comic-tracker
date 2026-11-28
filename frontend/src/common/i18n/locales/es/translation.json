@@ -309,6 +309,24 @@
     "candidatesCount_one": "{{count}} resultado",
     "candidatesCount_other": "{{count}} resultados",
     "coverUnavailable": "Portada no disponible",
+    "dialog": {
+      "detailsError": "No se han podido cargar los detalles de este resultado.",
+      "source": "Fuente",
+      "author": "Autor",
+      "status": "Estado",
+      "openSite": "Abrir en el sitio",
+      "locale": "Idioma",
+      "localePlaceholder": "Buscar un idioma…",
+      "noLanguagesFound": "No se han encontrado idiomas.",
+      "suggest": "Sugerir",
+      "suggesting": "Sugiriendo…",
+      "success": "¡Gracias! Tu sugerencia se ha enviado y está pendiente de revisión.",
+      "errors": {
+        "duplicate": "Esta obra ya se había sugerido.",
+        "providerFailed": "La fuente no ha respondido. Inténtalo de nuevo en un momento.",
+        "generic": "No se ha podido enviar tu sugerencia. Inténtalo de nuevo."
+      }
+    },
     "summary": {
       "candidates_one": "{{count}} resultado",
       "candidates_other": "{{count}} resultados",
