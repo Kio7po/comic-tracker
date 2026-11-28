@@ -4,7 +4,8 @@ import { ApiError, ProblemType } from '@/common/api';
 import { runWithConcurrencyLimit } from '@/common/lib/runWithConcurrencyLimit';
 
 // The browser (HTTP/1.1, which is what the dev proxy gives) already queues around 6 connections per host; with
-// HTTP/2 it wouldn't, so the cap lives here too to protect the backend and Suwayomi when sources grow in number.
+// HTTP/2 it wouldn't, so the cap lives here too, so that this screen doesn't fire a request per source all at once
+// when they are many. It's good manners of the client, not protection: any other client can ignore it.
 // This is not real protection and the backend should limit it by itself with HTTP/2
 export const MAX_CONCURRENT_SOURCE_SEARCHES = 6;
 
