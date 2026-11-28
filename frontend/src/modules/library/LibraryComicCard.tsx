@@ -7,6 +7,7 @@ import {
   Info,
   MoreHorizontal,
   Save,
+  Search,
   Minus,
   Share2,
   SquarePen,
@@ -221,6 +222,10 @@ function LibraryComicCard({ entry, onUpdated, onRemoved }: Readonly<LibraryComic
                   {t('library.actions.continueReading')}
                 </Button>
               )}
+              <Button type="button" size="lg" variant="outline" render={<Link to={`/comics/${comic.slug}/find-sources`} />}>
+                <Search className="size-5" />
+                {t('library.actions.findSources')}
+              </Button>
               <Button type="button" size="lg" variant="outline" onClick={handleShare}>
                 <Share2 className="size-5" />
                 {t('library.actions.share')}
@@ -287,7 +292,13 @@ function LibraryComicCard({ entry, onUpdated, onRemoved }: Readonly<LibraryComic
                 >
                   <MoreHorizontal className="size-5" />
                 </DropdownMenuTrigger>
-                <DropdownMenuContent>
+                {/* Sized by its content (w-auto) instead of by the small trigger it hangs from, which left it too
+                    narrow for the longest option. */}
+                <DropdownMenuContent className="w-auto min-w-40">
+                  <DropdownMenuItem render={<Link to={`/comics/${comic.slug}/find-sources`} />}>
+                    <Search className="size-4" />
+                    {t('library.actions.findSources')}
+                  </DropdownMenuItem>
                   <DropdownMenuItem onClick={handleShare}>
                     <Share2 className="size-4" />
                     {t('library.actions.share')}
