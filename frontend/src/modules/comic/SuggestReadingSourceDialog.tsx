@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { TriangleAlert } from 'lucide-react';
+import { Plus, TriangleAlert } from 'lucide-react';
 import { submit } from '@/services/source/api/readingEntry';
 import { findByStatusIn } from '@/services/source/api/readingSource';
 import type { ComicReadingEntry } from '@/services/source/types';
@@ -28,6 +28,7 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/c
 import { Input } from '@/common/components/ui/input';
 import { Spinner } from '@/common/components/ui/spinner';
 import { Separator } from '@/common/components/ui/separator';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/common/components/ui/tooltip';
 
 interface Option {
   value: string;
@@ -205,9 +206,25 @@ function SuggestReadingSourceDialog({ comicSlug, onEntrySubmitted }: Readonly<Su
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogTrigger render={<Button variant="link" size="sm" />}>
-        {'+ '+t('detail.suggestSource.trigger')}
-      </DialogTrigger>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <DialogTrigger
+              render={
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon-sm"
+                  aria-label={t('detail.suggestSource.trigger')}
+                />
+              }
+            />
+          }
+        >
+          <Plus />
+        </TooltipTrigger>
+        <TooltipContent>{t('detail.suggestSource.trigger')}</TooltipContent>
+      </Tooltip>
       <DialogContent>
         <DialogHeader>
           <DialogTitle className="text-lg">{t('detail.suggestSource.title')}</DialogTitle>

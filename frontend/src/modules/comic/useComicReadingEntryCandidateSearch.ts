@@ -93,6 +93,11 @@ export function useComicReadingEntryCandidateSearch(keywords: string) {
   const hasSearch = searchedKeywords !== '' && sources.length > 0;
   const sourcesToSearchCount = hasSearch ? sources.length : 0;
   const sourcesSettledCount = outcomes.length;
+  const sourcesStillSearching = useMemo(() => {
+    if (!hasSearch) return [];
+    const settledSourceIds = new Set(outcomes.map((outcome) => outcome.source.id));
+    return sources.filter((source) => !settledSourceIds.has(source.id));
+  }, [hasSearch, outcomes, sources]);
 
   return {
     isLoadingSources,
@@ -100,6 +105,7 @@ export function useComicReadingEntryCandidateSearch(keywords: string) {
     candidateGroups,
     emptySources,
     failedSources,
+    sourcesStillSearching,
     discardedCandidatesCount,
     sourcesToSearchCount,
     sourcesSettledCount,
