@@ -74,6 +74,7 @@ adapter/
   persistence/  JPA repositories (implements a domain-defined port)
   metadata/     ComicMetadataProvider impls (AniList, MangaDex...)
   source/       ComicReadingProvider impls, detected by domain
+  startup/      driving adapter: runs a domain use case once when the app starts, as an ApplicationRunner switched on by a property (ReadingSourceStartupSync: dev only, off by default)
   security/     driven adapters for domain-defined security ports, e.g. BCryptPasswordHasher (PasswordHasher)
   rest/         driving adapter: controller/, dto/, mapper/, exception/ (GlobalExceptionHandler), security/ (REST-specific: SecurityConfig, CORS, future JwtAuthenticationFilter)
 ```
