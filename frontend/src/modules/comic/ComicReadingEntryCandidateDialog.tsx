@@ -90,7 +90,7 @@ function ComicReadingEntryCandidateDialog({
         locale,
       });
       toast.add({ title: t('candidateSearch.dialog.success'), type: 'success' });
-      navigate(`/comics/${comicSlug}`);
+      void navigate(`/comics/${comicSlug}`);
     } catch (error) {
       if (
         error instanceof ApiError &&

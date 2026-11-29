@@ -70,9 +70,9 @@ public final class ComicReadingSourceMapper {
             CoverUrlSigner coverUrlSigner) {
         return switch (cover) {
             case null -> null;
-            case ComicReadingCoverLocation.PublicUrl publicUrl -> publicUrl.url();
-            case ComicReadingCoverLocation.ServedByProvider servedByProvider ->
-                coverUrlSigner.signedCoverUrl(providerKey, servedByProvider.externalCoverId());
+            case ComicReadingCoverLocation.PublicUrl(String url) -> url;
+            case ComicReadingCoverLocation.ServedByProvider(String externalCoverId) ->
+                coverUrlSigner.signedCoverUrl(providerKey, externalCoverId);
         };
     }
 
