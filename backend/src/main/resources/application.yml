@@ -79,6 +79,14 @@ comic:
     # are less reliable, so backoff below is longer than metadata's.
     ttl: 6h
     retry-backoff: 30m
+  reading-source:
+    startup-sync:
+      # default value, not needed. Syncs the reading sources of every provider when the app starts, which is handy in
+      # development, where the database is rebuilt on every start. Off by default: it attributes the sources it
+      # creates to a user, and a deployment may not have one.
+      enabled: false
+      # The user the synced sources are attributed to; it must exist (data.sql creates it).
+      username: admin
 
 resilience4j:
   ratelimiter:
