@@ -250,6 +250,7 @@ Gitflow-style, single-developer, driven by Jira project `TFG` via the "GitHub fo
 - Commit format: `tipo(TFG-XX): descripción breve de los cambios #comando-opcional`, written in past tense / participle form (what was done), e.g. `feat(TFG-12): añadido endpoint de búsqueda por título`; body bullets use the same tense. Allowed types: `feat`, `fix`, `docs`, `test`, `chore` (no `refactor` — folded into `chore` or `feat`/`fix` depending on whether behavior changes). One issue key per commit as a rule; the `#comando` (Jira Smart Commit, e.g. `#done`) is optional.
 - SemVer tags on `main`: `release/*` merge bumps MINOR, `hotfix/*` merge bumps PATCH.
 - **A branch's changelog, when asked for it, follows `docs/PR_CHANGELOG.md`** (net changes of the branch, not of each commit; no tests/docs/tweaks; Backend/Frontend sections; handed over in a copyable code block). Propose it in the chat first.
+- **A Jira story, when asked to draft one, follows `docs/JIRA_STORIES.md`** (short title, user-story opening, optional Contexto, Criterios de aceptación; no technical or design detail; handed over in a copyable code block).
 
 ## CI (`.github/workflows/ci.yml`)
 
