@@ -5,3 +5,8 @@ spring:
 
 jwt:
   refresh-token-secure: false
+
+comic:
+  reading-source:
+    startup-sync:
+      enabled: true
