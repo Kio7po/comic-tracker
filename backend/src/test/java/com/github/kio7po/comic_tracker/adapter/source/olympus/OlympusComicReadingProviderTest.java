@@ -32,7 +32,7 @@ import io.github.resilience4j.ratelimiter.RequestNotPermitted;
 
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingEntryDetails;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingEntryTarget;
-import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingSearchResult;
+import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingEntryCandidate;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingSourceDescriptor;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingSourceTarget;
 
@@ -60,7 +60,7 @@ class OlympusComicReadingProviderTest {
         return provider.fetch(SOURCE, new ComicReadingEntryTarget(url, externalId));
     }
 
-    private static List<ComicReadingSearchResult> search(OlympusComicReadingProvider provider, String keywords) {
+    private static List<ComicReadingEntryCandidate> search(OlympusComicReadingProvider provider, String keywords) {
         return provider.search(SOURCE, keywords);
     }
 
@@ -353,7 +353,7 @@ class OlympusComicReadingProviderTest {
         server.expect(requestTo(BASE_URL + "/api/series/list"))
                 .andRespond(withSuccess(seriesListJson(), MediaType.APPLICATION_JSON));
 
-        List<ComicReadingSearchResult> results = search(provider, "SWORD");
+        List<ComicReadingEntryCandidate> results = search(provider, "SWORD");
 
         assertThat(results).hasSize(1);
         assertThat(results.get(0).title()).isEqualTo("The Sword King");
@@ -367,7 +367,7 @@ class OlympusComicReadingProviderTest {
 
         // Reversed compared to the actual title ("The Sword King"), and skipping "the" entirely -
         // every word still has to match, but not in order or exhaustively.
-        List<ComicReadingSearchResult> results = search(provider, "king sword");
+        List<ComicReadingEntryCandidate> results = search(provider, "king sword");
 
         assertThat(results).hasSize(1);
         assertThat(results.get(0).title()).isEqualTo("The Sword King");
@@ -378,7 +378,7 @@ class OlympusComicReadingProviderTest {
         server.expect(requestTo(BASE_URL + "/api/series/list"))
                 .andRespond(withSuccess(seriesListJson(), MediaType.APPLICATION_JSON));
 
-        List<ComicReadingSearchResult> results = search(provider, "sword lord");
+        List<ComicReadingEntryCandidate> results = search(provider, "sword lord");
 
         assertThat(results).isEmpty();
     }
@@ -388,7 +388,7 @@ class OlympusComicReadingProviderTest {
         server.expect(requestTo(BASE_URL + "/api/series/list"))
                 .andRespond(withSuccess("{\"data\":null}", MediaType.APPLICATION_JSON));
 
-        List<ComicReadingSearchResult> results = search(provider, "berserk");
+        List<ComicReadingEntryCandidate> results = search(provider, "berserk");
 
         assertThat(results).isEmpty();
     }
@@ -407,9 +407,9 @@ class OlympusComicReadingProviderTest {
         server.expect(requestTo(BASE_URL + "/api/series/list"))
                 .andRespond(withSuccess(seriesListJson(), MediaType.APPLICATION_JSON));
 
-        List<ComicReadingSearchResult> results = search(provider, "sword");
+        List<ComicReadingEntryCandidate> results = search(provider, "sword");
 
-        assertThat(results).extracting(ComicReadingSearchResult::externalId).containsExactly("1");
+        assertThat(results).extracting(ComicReadingEntryCandidate::externalId).containsExactly("1");
     }
 
     @Test
@@ -427,9 +427,9 @@ class OlympusComicReadingProviderTest {
                 .andRespond(withSuccess(seriesListJson(), MediaType.APPLICATION_JSON));
 
         search(provider, "sword");
-        List<ComicReadingSearchResult> second = search(provider, "piece");
+        List<ComicReadingEntryCandidate> second = search(provider, "piece");
 
-        assertThat(second).extracting(ComicReadingSearchResult::title).containsExactly("One Piece");
+        assertThat(second).extracting(ComicReadingEntryCandidate::title).containsExactly("One Piece");
         server.verify();
     }
 

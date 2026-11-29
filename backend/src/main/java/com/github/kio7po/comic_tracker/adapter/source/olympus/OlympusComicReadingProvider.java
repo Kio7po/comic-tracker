@@ -23,7 +23,7 @@ import com.github.kio7po.comic_tracker.domain.common.TextSearch;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingEntryDetails;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingEntryTarget;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingProvider;
-import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingSearchResult;
+import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingEntryCandidate;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingSourceDescriptor;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingSourceTarget;
 
@@ -96,10 +96,10 @@ public class OlympusComicReadingProvider implements ComicReadingProvider {
     }
 
     @Override
-    public List<ComicReadingSearchResult> search(ComicReadingSourceTarget source, String keywords) {
+    public List<ComicReadingEntryCandidate> search(ComicReadingSourceTarget source, String keywords) {
         return listSeries().stream()
                 .filter(dto -> matchesKeywords(dto, keywords))
-                .map(dto -> OlympusComicReadingMapper.toSearchResult(dto, baseUrl))
+                .map(dto -> OlympusComicReadingMapper.toEntryCandidate(dto, baseUrl))
                 .toList();
     }
 

@@ -27,5 +27,5 @@ public interface ComicReadingProvider {
      */
     Optional<ComicReadingEntryDetails> fetch(ComicReadingSourceTarget source, ComicReadingEntryTarget entry);
 
-    List<ComicReadingSearchResult> search(ComicReadingSourceTarget source, String keywords);
+    List<ComicReadingEntryCandidate> search(ComicReadingSourceTarget source, String keywords);
 }

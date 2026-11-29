@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router';
-import { ExternalLink as ExternalLinkIcon, TriangleAlert } from 'lucide-react';
+import { ExternalLink as ExternalLinkIcon, Search, TriangleAlert } from 'lucide-react';
 import { findByComic } from '@/services/source/api/readingEntry';
 import type { ComicReadingEntry } from '@/services/source/types';
 import { useAuth } from '@/common/components/AuthProvider';
@@ -10,8 +10,10 @@ import TruncatedText from '@/common/components/TruncatedText';
 import { appendFromParam } from '@/common/lib/authRedirect';
 import { formatRelativeTime } from '@/common/lib/formatRelativeTime';
 import { createLanguageNameFormatter } from '@/common/lib/languageName';
+import { cn } from '@/common/lib/utils';
 import { useLocalStorage } from '@/common/hooks/useLocalStorage';
 import { Badge } from '@/common/components/ui/badge';
+import { buttonVariants } from '@/common/components/ui/button';
 import { Card, CardContent } from '@/common/components/ui/card';
 import { Checkbox } from '@/common/components/ui/checkbox';
 import { Label } from '@/common/components/ui/label';
@@ -165,10 +167,22 @@ function ComicReadingSources({ comicSlug }: Readonly<{ comicSlug: string }>) {
           <h2 className="text-lg font-semibold text-foreground">{t('detail.readingSources')}</h2>
           {!isAuthLoading &&
             (user ? (
-              <SuggestReadingSourceDialog
-                comicSlug={comicSlug}
-                onEntrySubmitted={(entry) => setEntries((previous) => [...previous, entry])}
-              />
+              <div className="flex items-center gap-2">
+                <Link
+                  to={`/comics/${comicSlug}/find-sources`}
+                  title={t('candidateSearch.trigger')}
+                  // Only the magnifier on phones, where the label doesn't fit next to the section's title; the text
+                  // stays for screen readers.
+                  className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'max-sm:size-8 max-sm:px-0')}
+                >
+                  <Search />
+                  <span className="sr-only sm:not-sr-only">{t('candidateSearch.trigger')}</span>
+                </Link>
+                <SuggestReadingSourceDialog
+                  comicSlug={comicSlug}
+                  onEntrySubmitted={(entry) => setEntries((previous) => [...previous, entry])}
+                />
+              </div>
             ) : (
               <Link
                 to={appendFromParam('/login', location.pathname + location.search)}

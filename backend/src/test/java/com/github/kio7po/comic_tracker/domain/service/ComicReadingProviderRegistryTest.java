@@ -22,6 +22,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import com.github.kio7po.comic_tracker.domain.entities.ComicReadingEntry;
 import com.github.kio7po.comic_tracker.domain.entities.ComicReadingEntryProviderReference;
 import com.github.kio7po.comic_tracker.domain.entities.ComicReadingSource;
+import com.github.kio7po.comic_tracker.domain.enums.ComicStatus;
 import com.github.kio7po.comic_tracker.domain.entities.ComicReadingSourceProviderReference;
 import com.github.kio7po.comic_tracker.domain.exceptions.ComicReadingSourceNotSupportedException;
 import com.github.kio7po.comic_tracker.domain.port.persistence.ComicReadingEntryProviderReferenceRepository;
@@ -29,7 +30,7 @@ import com.github.kio7po.comic_tracker.domain.port.persistence.ComicReadingSourc
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingEntryDetails;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingEntryTarget;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingProvider;
-import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingSearchResult;
+import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingEntryCandidate;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingSourceDescriptor;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingSourceTarget;
 
@@ -92,7 +93,7 @@ class ComicReadingProviderRegistryTest {
     }
 
     private static ComicReadingEntryDetails details(String url) {
-        return new ComicReadingEntryDetails("42", url, "Berserk", 374, null);
+        return new ComicReadingEntryDetails("42", url, "Berserk", 374, null, null, null, null);
     }
 
     private static FetchOutcome found(String providerKey, ComicReadingEntryDetails details) {
@@ -395,6 +396,101 @@ class ComicReadingProviderRegistryTest {
     }
 
     @Test
+    void fetch_keepsTheAuthorStatusAndSynopsisWhenItReplacesAUrlTheProviderDoesNotSupport() {
+        // Propósito: cuando el provider devuelve una URL de un host que no sirve, el registro la sustituye por la
+        // pedida; los datos que solo sirven para identificar la obra no se pierden por el camino.
+        //
+        // Flujo: el provider devuelve una URL que no soporta, con autor, estado y sinopsis. El resultado conserva
+        // la URL pedida y esos tres datos.
+        ComicReadingSource source = source(1L, SOURCE_URL);
+        ComicReadingEntryTarget target = new ComicReadingEntryTarget(URL, null);
+        String otherHostUrl = "https://other.example.org/berserk";
+        ComicReadingEntryDetails full = new ComicReadingEntryDetails("42", otherHostUrl, "Berserk", 374, null,
+                "Kentaro Miura", ComicStatus.COMPLETED, "A mercenary and his sword");
+        when(sourceReferenceRepository.findBySourceIn(List.of(source)))
+                .thenReturn(List.of(sourceReference(source, "second", "s-9")));
+        when(second.fetch(new ComicReadingSourceTarget(SOURCE_URL, "s-9"), target)).thenReturn(Optional.of(full));
+        when(second.supports(otherHostUrl)).thenReturn(false);
+
+        FetchOutcome outcome = registry.fetch(source, target);
+
+        ComicReadingEntryDetails details = ((FetchOutcome.Found) outcome).entry().details();
+        assertThat(details.url()).isEqualTo(URL);
+        assertThat(details.author()).isEqualTo("Kentaro Miura");
+        assertThat(details.status()).isEqualTo(ComicStatus.COMPLETED);
+        assertThat(details.synopsis()).isEqualTo("A mercenary and his sword");
+    }
+
+    @Test
+    void fetchFromProvider_usesTheRequestedProviderEvenWhenAnotherOneHasPriority() {
+        // Propósito: el identificador de una obra solo vale para el provider que lo emitió, así que se pide
+        // a ese provider aunque otro tenga más prioridad sobre la fuente.
+        //
+        // Flujo: la fuente está vinculada a "first" y a "second" (gana "first" al elegir por prioridad). Se
+        // pide la obra a "second" con su identificador: se llama a "second" con la referencia que la fuente
+        // tiene en él, y a "first" no se le pide nada.
+        ComicReadingSource source = source(1L, SOURCE_URL);
+        ComicReadingEntryTarget target = new ComicReadingEntryTarget(null, "42");
+        when(sourceReferenceRepository.findBySourceAndProviderKey(source, "second"))
+                .thenReturn(Optional.of(sourceReference(source, "second", "s-9")));
+        when(second.fetch(new ComicReadingSourceTarget(SOURCE_URL, "s-9"), target))
+                .thenReturn(Optional.of(details(URL)));
+
+        FetchOutcome outcome = registry.fetchFromProvider(source, "second", target);
+
+        assertThat(outcome).isEqualTo(found("second", details(URL)));
+        verify(first, never()).fetch(any(), any());
+    }
+
+    @Test
+    void fetchFromProvider_fallsBackToTheHostWhenThatProviderHasNoReferenceForTheSource() {
+        ComicReadingSource source = source(1L, SOURCE_URL);
+        ComicReadingEntryTarget target = new ComicReadingEntryTarget(null, "42");
+        when(sourceReferenceRepository.findBySourceAndProviderKey(source, "second")).thenReturn(Optional.empty());
+        when(second.supports(SOURCE_URL)).thenReturn(true);
+        when(second.fetch(new ComicReadingSourceTarget(SOURCE_URL, null), target))
+                .thenReturn(Optional.of(details(URL)));
+
+        assertThat(registry.fetchFromProvider(source, "second", target)).isEqualTo(found("second", details(URL)));
+    }
+
+    @Test
+    void fetchFromProvider_returnsNotSupportedWhenThatProviderDoesNotServeTheSource() {
+        ComicReadingSource source = source(1L, SOURCE_URL);
+        when(sourceReferenceRepository.findBySourceAndProviderKey(source, "second")).thenReturn(Optional.empty());
+        when(second.supports(SOURCE_URL)).thenReturn(false);
+
+        FetchOutcome outcome = registry.fetchFromProvider(source, "second", new ComicReadingEntryTarget(null, "42"));
+
+        assertThat(outcome).isEqualTo(new FetchOutcome.NotSupported());
+        verify(first, never()).fetch(any(), any());
+    }
+
+    @Test
+    void fetchFromProvider_returnsNotSupportedWhenNoProviderHasThatKey() {
+        ComicReadingSource source = source(1L, SOURCE_URL);
+        when(sourceReferenceRepository.findBySourceAndProviderKey(source, "unknown")).thenReturn(Optional.empty());
+
+        FetchOutcome outcome = registry.fetchFromProvider(source, "unknown", new ComicReadingEntryTarget(null, "42"));
+
+        assertThat(outcome).isEqualTo(new FetchOutcome.NotSupported());
+        verify(first, never()).fetch(any(), any());
+        verify(second, never()).fetch(any(), any());
+    }
+
+    @Test
+    void fetchFromProvider_returnsFailedWhenTheProviderThrows() {
+        ComicReadingSource source = source(1L, SOURCE_URL);
+        ComicReadingEntryTarget target = new ComicReadingEntryTarget(null, "42");
+        when(sourceReferenceRepository.findBySourceAndProviderKey(source, "second"))
+                .thenReturn(Optional.of(sourceReference(source, "second", "s-9")));
+        when(second.fetch(new ComicReadingSourceTarget(SOURCE_URL, "s-9"), target))
+                .thenThrow(new IllegalStateException("site is down"));
+
+        assertThat(registry.fetchFromProvider(source, "second", target)).isInstanceOf(FetchOutcome.Failed.class);
+    }
+
+    @Test
     void fetchAll_returnsNothingWithoutQueryingWhenThereAreNoEntries() {
         assertThat(registry.fetchAll(List.of())).isEmpty();
 
@@ -402,14 +498,15 @@ class ComicReadingProviderRegistryTest {
     }
 
     @Test
-    void search_usesTheProviderChosenForTheSource() {
+    void search_usesTheProviderChosenForTheSourceAndReportsItsKey() {
         ComicReadingSource source = source(1L, SOURCE_URL);
-        ComicReadingSearchResult result = new ComicReadingSearchResult("7", "Berserk", null);
+        ComicReadingEntryCandidate result = new ComicReadingEntryCandidate("7", "Berserk", null, null);
         when(sourceReferenceRepository.findBySourceIn(List.of(source)))
                 .thenReturn(List.of(sourceReference(source, "second", "s-9")));
         when(second.search(new ComicReadingSourceTarget(SOURCE_URL, "s-9"), "berserk")).thenReturn(List.of(result));
 
-        assertThat(registry.search(source, "berserk")).containsExactly(result);
+        assertThat(registry.search(source, "berserk"))
+                .isEqualTo(new ComicReadingEntryCandidateListing("second", List.of(result)));
     }
 
     @Test

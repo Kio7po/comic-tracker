@@ -58,6 +58,7 @@
       "continueReading": "Continue reading",
       "save": "Save",
       "viewDetails": "View details",
+      "findSources": "Find sources",
       "share": "Share",
       "shareSuccess": "Link copied to clipboard.",
       "remove": "Remove"
@@ -291,6 +292,59 @@
     "unknown": "Unknown",
     "viewCover": "View cover",
     "publicationStatus": "Status"
+  },
+  "candidateSearch": {
+    "title": "Find reading entries",
+    "trigger": "Search in sources",
+    "back": "Back to comic",
+    "searchLabel": "Search in the reading sources",
+    "searchPlaceholder": "Title to search for…",
+    "search": "Search",
+    "titles": "Titles",
+    "loadingSources": "Loading sources…",
+    "sourcesLoadError": "Couldn't load the reading sources.",
+    "noSources": "There are no approved reading sources to search in.",
+    "searching": "Searching in {{settled}} of {{total}} sources…",
+    "searchingMore": "Looking for more results…",
+    "noCandidates": "No reading source has this work.",
+    "candidatesCount_one": "{{count}} result",
+    "candidatesCount_other": "{{count}} results",
+    "coverUnavailable": "Cover not available",
+    "dialog": {
+      "detailsError": "Couldn't load the details of this result.",
+      "source": "Source",
+      "author": "Author",
+      "status": "Status",
+      "openSite": "Open on the site",
+      "locale": "Language",
+      "localePlaceholder": "Search for a language…",
+      "noLanguagesFound": "No languages found.",
+      "suggest": "Suggest",
+      "suggesting": "Suggesting…",
+      "success": "Thanks! Your suggestion has been submitted and is pending review.",
+      "errors": {
+        "duplicate": "This work was already suggested.",
+        "providerFailed": "The source didn't answer. Try again in a moment.",
+        "generic": "Couldn't submit your suggestion. Please try again."
+      }
+    },
+    "summary": {
+      "candidates_one": "{{count}} result",
+      "candidates_other": "{{count}} results",
+      "inSourcesWithCandidates_one": "in {{count}} source",
+      "inSourcesWithCandidates_other": "in {{count}} sources",
+      "emptySources_one": "{{count}} source without results",
+      "emptySources_other": "{{count}} sources without results",
+      "failedSources_one": "{{count}} source failed",
+      "failedSources_other": "{{count}} sources failed",
+      "discardedCandidates_one": "{{count}} result left out",
+      "discardedCandidates_other": "{{count}} results left out",
+      "sourcesWithCandidatesTitle": "Sources with results",
+      "stillSearchingSourcesTitle": "Still searching in",
+      "emptySourcesTitle": "Sources without results",
+      "failedSourcesTitle": "Sources that failed",
+      "discardedCandidatesExplanation": "These results can't be added as an entry."
+    }
   },
   "errors": {
     "oops": "Oops!",

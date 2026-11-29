@@ -17,6 +17,14 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  http:
+    clients:
+      # Límites de las llamadas HTTP salientes (providers). Sin ellos, una fuente que no responde deja la petición
+      # abierta hasta que algo más abajo se rinde, a veces más de un minuto.
+      # Tiempo máximo para establecer la conexión con el servidor.
+      connect-timeout: 5s
+      # Tiempo máximo esperando datos una vez conectado (no la duración total de la respuesta).
+      read-timeout: 30s
 
 jwt:
   sign-key: ${JWT_SIGN_KEY}
@@ -27,6 +35,13 @@ jwt:
   # Ventana de validez del token cuando el login no pidió "recordarme"
   refresh-token-session-expiration-hours: 24
   refresh-token-secure: true
+
+cover:
+  # Clave (Base64, de 256 bits o más) con la que se firman las direcciones de las portadas que sirve el backend
+  url-sign-key: ${COVER_URL_SIGN_KEY}
+  # Cada dirección firmada vale al menos este tiempo y como mucho el doble. La misma portada produce la misma
+  # dirección dentro de una ventana de esta duración, para que el navegador pueda reutilizar su caché.
+  url-min-validity: 6h # default value, not needed
 
 scalar:
   # default values, not needed, but nice to remember

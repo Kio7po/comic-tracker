@@ -2,5 +2,6 @@ User-agent: *
 Disallow: /api/
 Disallow: /settings
 Disallow: /library
+Disallow: /comics/*/find-sources
 Disallow: /moderation
 Disallow: /preferences

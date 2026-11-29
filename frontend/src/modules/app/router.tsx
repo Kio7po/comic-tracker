@@ -5,6 +5,7 @@ import type { Comic } from '@/services/comic/types';
 import SearchPage from '@/modules/catalog/SearchPage';
 import LibraryPage from '@/modules/library/LibraryPage';
 import ComicDetailPage, { comicDetailLoader } from '@/modules/comic/ComicDetailPage';
+import ComicReadingEntryCandidateSearchPage from '@/modules/comic/ComicReadingEntryCandidateSearchPage';
 import RegisterPage from '@/modules/auth/RegisterPage';
 import LoginPage from '@/modules/auth/LoginPage';
 import ModerationPage from '@/modules/moderation/ModerationPage';
@@ -43,6 +44,19 @@ export const router = createBrowserRouter([
         loader: comicDetailLoader,
         errorElement: <RouteErrorPage />,
         handle: { title: (data: unknown) => (data as Comic).title },
+      },
+      {
+        path: 'comics/:slug/find-sources',
+        element: <ComicReadingEntryCandidateSearchPage />,
+        loader: async (args) => {
+          await requireAuth(args.request);
+          return comicDetailLoader(args);
+        },
+        // The page drives its searched text through useSearchParams; without this the loader (session check and
+        // comic fetch) would re-run on every search.
+        shouldRevalidate: ({ currentUrl, nextUrl }) => currentUrl.pathname !== nextUrl.pathname,
+        errorElement: <RouteErrorPage />,
+        handle: { title: 'candidateSearch.title' },
       },
       {
         path: 'moderation',

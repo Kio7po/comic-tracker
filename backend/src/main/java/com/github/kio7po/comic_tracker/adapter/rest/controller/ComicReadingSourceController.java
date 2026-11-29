@@ -2,6 +2,9 @@ package com.github.kio7po.comic_tracker.adapter.rest.controller;
 
 import java.util.List;
 
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -9,10 +12,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.github.kio7po.comic_tracker.adapter.rest.dto.ComicReadingEntryCandidateListingResponseDto;
+import com.github.kio7po.comic_tracker.adapter.rest.dto.ComicReadingEntryCandidateDetailsResponseDto;
 import com.github.kio7po.comic_tracker.adapter.rest.dto.ComicReadingSourceModerationResponseDto;
 import com.github.kio7po.comic_tracker.adapter.rest.dto.ComicReadingSourceResponseDto;
 import com.github.kio7po.comic_tracker.adapter.rest.dto.ComicReadingSourceSyncResponseDto;
 import com.github.kio7po.comic_tracker.adapter.rest.mapper.ComicReadingSourceMapper;
+import com.github.kio7po.comic_tracker.adapter.rest.security.CoverUrlSigner;
 import com.github.kio7po.comic_tracker.adapter.rest.security.CurrentUser;
 import com.github.kio7po.comic_tracker.domain.common.SortDirection;
 import com.github.kio7po.comic_tracker.domain.enums.ComicReadingSourceSortField;
@@ -26,11 +32,13 @@ public class ComicReadingSourceController {
 
     private final ComicReadingSourceService comicReadingSourceService;
     private final ComicReadingSourceSyncService comicReadingSourceSyncService;
+    private final CoverUrlSigner coverUrlSigner;
 
     public ComicReadingSourceController(ComicReadingSourceService comicReadingSourceService,
-            ComicReadingSourceSyncService comicReadingSourceSyncService) {
+            ComicReadingSourceSyncService comicReadingSourceSyncService, CoverUrlSigner coverUrlSigner) {
         this.comicReadingSourceService = comicReadingSourceService;
         this.comicReadingSourceSyncService = comicReadingSourceSyncService;
+        this.coverUrlSigner = coverUrlSigner;
     }
 
     @GetMapping("/reading-sources")
@@ -48,6 +56,21 @@ public class ComicReadingSourceController {
             @RequestParam(defaultValue = "ASC") SortDirection direction) {
         return ComicReadingSourceMapper
                 .toModerationResponseDtoList(comicReadingSourceService.findByStatusIn(statuses, sortBy, direction));
+    }
+
+    @GetMapping("/reading-sources/{id}/search")
+    public ComicReadingEntryCandidateListingResponseDto search(@PathVariable Long id,
+            @RequestParam @NotBlank @Size(max = 255) String keywords) {
+        return ComicReadingSourceMapper.toEntryCandidateListingResponseDto(comicReadingSourceService.search(id, keywords),
+                coverUrlSigner);
+    }
+
+    @GetMapping("/reading-sources/{id}/candidate-details")
+    public ComicReadingEntryCandidateDetailsResponseDto candidateDetails(@PathVariable Long id,
+            @RequestParam @NotBlank @Size(max = 64) String providerKey,
+            @RequestParam @NotBlank @Size(max = 255) String externalId) {
+        return ComicReadingSourceMapper.toEntryCandidateDetailsResponseDto(
+                comicReadingSourceService.fetchCandidateDetails(id, providerKey, externalId));
     }
 
     @PostMapping("/moderation/reading-sources/sync")

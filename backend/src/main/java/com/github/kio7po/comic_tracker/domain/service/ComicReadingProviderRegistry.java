@@ -24,7 +24,7 @@ import com.github.kio7po.comic_tracker.domain.port.persistence.ComicReadingEntry
 import com.github.kio7po.comic_tracker.domain.port.persistence.ComicReadingSourceProviderReferenceRepository;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingEntryTarget;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingProvider;
-import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingSearchResult;
+import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingEntryCandidate;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingEntryDetails;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingSourceTarget;
 
@@ -48,6 +48,23 @@ public class ComicReadingProviderRegistry {
      */
     public FetchOutcome fetch(ComicReadingSource source, ComicReadingEntryTarget target) {
         return prepareFetch(source, loadSourceExternalIds(source), provider -> target).get();
+    }
+
+    /**
+     * For a work that has no {@link ComicReadingEntry} yet and whose id belongs to a given provider, because it
+     * came from that provider's own search. That id means nothing to any other provider, so the provider isn't
+     * chosen here: it's the one asked for, as long as it still serves the source.
+     *
+     * @return {@link FetchOutcome.NotSupported} if no provider has that key or it doesn't serve the source.
+     */
+    public FetchOutcome fetchFromProvider(ComicReadingSource source, String providerKey,
+            ComicReadingEntryTarget target) {
+        // Se lee antes de prepareFetch: un fallo de la BD no es un fallo del provider y no debe volverse Failed.
+        Optional<String> sourceExternalId = sourceProviderReferenceRepository
+                .findBySourceAndProviderKey(source, providerKey)
+                .map(ComicReadingSourceProviderReference::getExternalId);
+        return prepareFetch(source, () -> chooseProviderWithKey(source, providerKey, sourceExternalId.orElse(null)),
+                provider -> target).get();
     }
 
     public FetchOutcome fetch(ComicReadingEntry entry) {
@@ -99,11 +116,12 @@ public class ComicReadingProviderRegistry {
     /**
      * @throws ComicReadingSourceNotSupportedException if no provider serves the source.
      */
-    public List<ComicReadingSearchResult> search(ComicReadingSource source, String keywords) {
+    public ComicReadingEntryCandidateListing search(ComicReadingSource source, String keywords) {
         ProviderChosenForSource chosen = chooseProviderFor(source, loadSourceExternalIds(source))
                 .orElseThrow(() -> new ComicReadingSourceNotSupportedException(source.getId()));
-        return chosen.provider()
+        List<ComicReadingEntryCandidate> results = chosen.provider()
                 .search(new ComicReadingSourceTarget(source.getUrl(), chosen.sourceExternalId()), keywords);
+        return new ComicReadingEntryCandidateListing(chosen.provider().key(), results);
     }
 
     private DiscoveryOutcome discover(ComicReadingProvider provider) {
@@ -119,8 +137,15 @@ public class ComicReadingProviderRegistry {
     private Supplier<FetchOutcome> prepareFetch(ComicReadingSource source,
             Map<String, String> sourceExternalIdByProviderKey,
             Function<ComicReadingProvider, ComicReadingEntryTarget> buildEntryTarget) {
+        return prepareFetch(source, () -> chooseProviderFor(source, sourceExternalIdByProviderKey),
+                buildEntryTarget);
+    }
+
+    private Supplier<FetchOutcome> prepareFetch(ComicReadingSource source,
+            Supplier<Optional<ProviderChosenForSource>> chooseProvider,
+            Function<ComicReadingProvider, ComicReadingEntryTarget> buildEntryTarget) {
         try {
-            Optional<ProviderChosenForSource> chosen = chooseProviderFor(source, sourceExternalIdByProviderKey);
+            Optional<ProviderChosenForSource> chosen = chooseProvider.get();
             if (chosen.isEmpty()) {
                 return FetchOutcome.NotSupported::new;
             }
@@ -152,6 +177,19 @@ public class ComicReadingProviderRegistry {
         return Optional.empty();
     }
 
+    // Los mismos dos criterios que chooseProviderFor (referencia de la fuente y, si no hay, el host), pero
+    // restringidos al provider pedido. Si no hay ningún provider con esa clave, tampoco hay elección.
+    private Optional<ProviderChosenForSource> chooseProviderWithKey(ComicReadingSource source, String providerKey,
+            @Nullable String sourceExternalId) {
+        Optional<ComicReadingProvider> provider = providers.stream()
+                .filter(candidate -> candidate.key().equals(providerKey))
+                .findFirst();
+        if (provider.isPresent() && (sourceExternalId != null || provider.get().supports(source.getUrl()))) {
+            return Optional.of(new ProviderChosenForSource(provider.get(), sourceExternalId));
+        }
+        return Optional.empty();
+    }
+
     private FetchOutcome callProvider(ComicReadingProvider provider, ComicReadingSourceTarget source,
             ComicReadingEntryTarget entry) {
         try {
@@ -172,7 +210,8 @@ public class ComicReadingProviderRegistry {
             return details;
         }
         return new ComicReadingEntryDetails(details.externalId(), fallbackUrl, details.title(),
-                details.availableChapters(), details.latestChapterAt());
+                details.availableChapters(), details.latestChapterAt(), details.author(), details.status(),
+                details.synopsis());
     }
 
     private static boolean supportsSafely(ComicReadingProvider provider, String url) {
