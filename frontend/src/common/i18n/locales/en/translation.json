@@ -249,6 +249,8 @@
     "showPendingSources": "Show sources pending approval",
     "pendingTooltip": "This source hasn't been reviewed yet and may not be reliable.",
     "rejectedTooltip": "This source was rejected and can no longer be used.",
+    "setPreferredEntry": "Set as preferred",
+    "unsetPreferredEntry": "Remove as preferred",
     "suggestSource": {
       "trigger": "Suggest a source",
       "loginPrompt": "Log in to suggest a source",

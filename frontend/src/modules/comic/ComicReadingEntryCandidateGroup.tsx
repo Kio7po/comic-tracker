@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import SourceIcon from '@/common/components/SourceIcon';
 import TruncatedText from '@/common/components/TruncatedText';
 import ComicReadingEntryCandidateCard from './ComicReadingEntryCandidateCard';
 import type { EntryCandidateSelection, SourceSearchOutcome } from './searchEntryCandidates';
@@ -19,7 +20,7 @@ function ComicReadingEntryCandidateGroup({
   return (
     <section className="flex min-w-0 flex-col gap-3">
       <div className="flex items-center gap-2">
-        {group.source.iconUrl && <img src={group.source.iconUrl} alt="" className="size-6 shrink-0 rounded-md" />}
+        <SourceIcon name={group.source.name} iconUrl={group.source.iconUrl} className="size-6 text-xs" />
         <h2 className="min-w-0 text-lg font-semibold text-foreground">
           <TruncatedText text={group.source.name} />
         </h2>

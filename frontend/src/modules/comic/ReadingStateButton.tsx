@@ -1,9 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router';
 import { BookmarkCheck, BookmarkPlus } from 'lucide-react';
-import { create, getByComic } from '@/services/readingState/api/readingState';
-import type { ReadingState } from '@/services/readingState/types';
+import { create } from '@/services/readingState/api/readingState';
 import type { ComicSummary } from '@/services/comic/types';
 import { useAuth } from '@/common/components/AuthProvider';
 import { appendFromParam } from '@/common/lib/authRedirect';
@@ -12,6 +11,7 @@ import { Button } from '@/common/components/ui/button';
 import { Spinner } from '@/common/components/ui/spinner';
 import { toast } from '@/common/components/ui/toast';
 import EditReadingStateDialog from './EditReadingStateDialog';
+import { useReadingState } from './ReadingStateProvider';
 
 // Not a backend-mirrored DTO (ComicSummary itself stays untouched, shared as-is with the
 // moderation listing, which has no use for chapters) - just this UI slice's own composed shape.
@@ -23,53 +23,14 @@ interface ReadingStateButtonProps {
 
 function ReadingStateButton({ comic }: Readonly<ReadingStateButtonProps>) {
   const { t } = useTranslation();
-  const { user, isLoading: isAuthLoading } = useAuth();
+  const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const comicSlug = comic.slug;
 
-  const [readingState, setReadingState] = useState<ReadingState | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const { readingState, isLoading, setReadingState } = useReadingState();
   const [isSaving, setIsSaving] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
-
-  useEffect(() => {
-    if (isAuthLoading) {
-      return;
-    }
-    if (!user) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setIsLoading(false);
-      return;
-    }
-
-    const controller = new AbortController();
-    setIsLoading(true);
-    getByComic(comicSlug, { signal: controller.signal })
-      .then(setReadingState)
-      .catch((error: unknown) => {
-        if (error instanceof DOMException && error.name === 'AbortError') {
-          return;
-        }
-        if (error instanceof ApiError && error.status === 404) {
-          setReadingState(null);
-          return;
-        }
-        // Falls back to the same "not tracked" rendering rather than hiding the button, so the
-        // user still has something to act on (retry via the Add button) instead of it silently
-        // disappearing.
-        toast.add({ title: t('errors.actionFailed'), type: 'error' });
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) {
-          setIsLoading(false);
-        }
-      });
-
-    return () => {
-      controller.abort();
-    };
-  }, [comicSlug, user, isAuthLoading, t]);
 
   async function handleAdd() {
     if (!user) {
@@ -94,7 +55,7 @@ function ReadingStateButton({ comic }: Readonly<ReadingStateButtonProps>) {
     }
   }
 
-  if (isAuthLoading || (user && isLoading)) {
+  if (isLoading) {
     return (
       <Button type="button" className="mt-4 w-full" disabled>
         <Spinner />

@@ -7,7 +7,8 @@ import { useAuth } from '@/common/components/AuthProvider';
 import { displayNameInitials } from '@/common/lib/displayNameInitials';
 import { LANGUAGE_CODES } from '@/common/lib/languageCodes';
 import { createLanguageNameFormatter } from '@/common/lib/languageName';
-import { Avatar, AvatarFallback, AvatarImage } from '@/common/components/ui/avatar';
+import ColoredAvatarFallback from '@/common/components/ColoredAvatarFallback';
+import { Avatar, AvatarImage } from '@/common/components/ui/avatar';
 import { Button } from '@/common/components/ui/button';
 import {
   Combobox,
@@ -131,9 +132,9 @@ function ProfileSettingsPage() {
         <div className="flex items-center gap-4">
           <Avatar className="size-20">
             <AvatarImage src={form.pictureUrl.trim() || undefined} alt="" />
-            <AvatarFallback className="text-3xl">
+            <ColoredAvatarFallback seed={user.username} className="text-3xl">
               {displayNameInitials(form.displayName || user.displayName)}
-            </AvatarFallback>
+            </ColoredAvatarFallback>
           </Avatar>
           <Field data-invalid={!!formErrors.pictureUrl} className="flex-1">
             <div className="flex items-baseline justify-between gap-2">

@@ -1,7 +1,8 @@
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { displayNameInitials } from '@/common/lib/displayNameInitials';
-import { Avatar, AvatarFallback, AvatarImage } from '@/common/components/ui/avatar';
+import ColoredAvatarFallback from '@/common/components/ColoredAvatarFallback';
+import { Avatar, AvatarImage } from '@/common/components/ui/avatar';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -22,7 +23,7 @@ function UserDropdown({ user, items }: Readonly<{ user: UserResponse; items: Use
       <DropdownMenuTrigger className="ml-auto flex items-center gap-2 rounded-full p-1 pr-3 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50">
         <Avatar>
           <AvatarImage src={user.pictureUrl ?? undefined} alt="" />
-          <AvatarFallback>{displayNameInitials(user.displayName)}</AvatarFallback>
+          <ColoredAvatarFallback seed={user.username}>{displayNameInitials(user.displayName)}</ColoredAvatarFallback>
         </Avatar>
         <span className="text-sm font-medium text-foreground">{user.displayName}</span>
       </DropdownMenuTrigger>

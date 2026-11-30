@@ -35,9 +35,16 @@ public class FaviconComicReadingSourceIconResolver implements ComicReadingSource
     @Override
     public Optional<String> resolveIconUrl(ComicReadingSource source) {
         String host = URI.create(source.getUrl()).getHost();
-        String iconUrl = UriComponentsBuilder.fromUriString("https://www.google.com/s2/favicons")
-                .queryParam("domain", host)
-                .queryParam("sz", 32)
+        // Mismo servicio al que redirige /s2/favicons, pero llamado directamente porque esa ruta no
+        // reenvía "nfrp=2": sin él, un dominio sin favicon devuelve un 404 con la imagen del globo
+        // (que el navegador pinta igual); con él, un 404 vacío, que sí hace fallar la <img>.
+        String iconUrl = UriComponentsBuilder.fromUriString("https://t1.gstatic.com/faviconV2")
+                .queryParam("client", "SOCIAL")
+                .queryParam("type", "FAVICON")
+                .queryParam("fallback_opts", "TYPE,SIZE,URL")
+                .queryParam("nfrp", 2)
+                .queryParam("url", "http://" + host)
+                .queryParam("size", 32)
                 .toUriString();
         return Optional.of(iconUrl);
     }

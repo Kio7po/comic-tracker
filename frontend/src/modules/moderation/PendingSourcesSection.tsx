@@ -17,6 +17,7 @@ import {
 } from '@/common/components/ui/dialog';
 import { Spinner } from '@/common/components/ui/spinner';
 import { Separator } from '@/common/components/ui/separator';
+import SourceIcon from '@/common/components/SourceIcon';
 import TruncatedText from '@/common/components/TruncatedText';
 
 function PendingSourcesSection() {
@@ -135,9 +136,7 @@ function PendingSourcesSection() {
               onClick={() => setSelectedSource(item)}
               className="flex w-full items-center gap-3 rounded-md border border-border px-3 py-2 text-left text-sm transition-colors hover:bg-muted"
             >
-              {item.source.iconUrl && (
-                <img src={item.source.iconUrl} alt="" className="size-8 shrink-0 rounded-xs" />
-              )}
+              <SourceIcon name={item.source.name} iconUrl={item.source.iconUrl} className="rounded-xs" />
               <span className="flex min-w-0 flex-col">
                 <TruncatedText text={item.source.name} className="font-medium text-foreground" />
                 <span className="truncate text-muted-foreground">{item.source.url}</span>
@@ -169,9 +168,11 @@ function PendingSourcesSection() {
             <>
               <DialogHeader>
                 <DialogTitle className="flex items-center gap-2 text-lg">
-                  {selectedSource.source.iconUrl && (
-                    <img src={selectedSource.source.iconUrl} alt="" className="size-6 shrink-0 rounded-xs" />
-                  )}
+                  <SourceIcon
+                    name={selectedSource.source.name}
+                    iconUrl={selectedSource.source.iconUrl}
+                    className="size-6 rounded-xs text-xs"
+                  />
                   <span className="min-w-0 break-all">{selectedSource.source.name}</span>
                 </DialogTitle>
               </DialogHeader>

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, CircleAlert, CircleCheck, CircleX, EyeOff, Search, Unlink, X } from 'lucide-react';
 import type { ComicReadingSource } from '@/services/source/types';
+import SourceIcon from '@/common/components/SourceIcon';
 import { cn } from '@/common/lib/utils';
 import { Badge, badgeVariants } from '@/common/components/ui/badge';
 import { Popover, PopoverContent, PopoverHeader, PopoverTitle, PopoverTrigger } from '@/common/components/ui/popover';
@@ -60,7 +61,7 @@ function SourceListChip({ variant, sourceListTitle, sourceListIcon, sources, chi
           <ul className="flex max-h-64 flex-col gap-2 overflow-y-auto">
             {sources.map((source) => (
               <li key={source.id} className="flex items-center gap-2">
-                {source.iconUrl && <img src={source.iconUrl} alt="" className="size-5 shrink-0 rounded-sm" />}
+                <SourceIcon name={source.name} iconUrl={source.iconUrl} className="size-5 rounded-sm text-xs" />
                 <span className="min-w-0 break-words">{source.name}</span>
               </li>
             ))}

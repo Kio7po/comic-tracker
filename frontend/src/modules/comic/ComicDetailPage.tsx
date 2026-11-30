@@ -9,6 +9,7 @@ import ComicMobileHeader from './ComicMobileHeader';
 import ComicSynopsis from './ComicSynopsis';
 import ComicReadingSources from './ComicReadingSources';
 import ComicSidebarInfo from './ComicSidebarInfo';
+import { ReadingStateProvider } from './ReadingStateProvider';
 import type { Comic } from '@/services/comic/types';
 
 export async function comicDetailLoader({ params, request }: LoaderFunctionArgs): Promise<Comic> {
@@ -27,22 +28,25 @@ function ComicDetailPage() {
 
   return (
     <PageContainer className="max-w-7xl">
-      <ComicMobileHeader comic={comic} />
-      <div className="flex flex-col gap-8 lg:flex-row">
-        <ComicCoverPanel comic={comic} />
-        <div className="flex min-w-0 flex-1 flex-col gap-6">
-          <div className="hidden lg:block">
-            <ComicHeader comic={comic} />
-          </div>
-          <div className="flex flex-col gap-6 lg:flex-row">
-            <div className="flex min-w-0 flex-1 flex-col gap-6">
-              <ComicSynopsis synopsis={comic.synopsis} />
-              <ComicReadingSources comicSlug={comic.slug} />
+      {/* key: going from one comic to another reuses this page, so the state must start over. */}
+      <ReadingStateProvider key={comic.slug} comicSlug={comic.slug}>
+        <ComicMobileHeader comic={comic} />
+        <div className="flex flex-col gap-8 lg:flex-row">
+          <ComicCoverPanel comic={comic} />
+          <div className="flex min-w-0 flex-1 flex-col gap-6">
+            <div className="hidden lg:block">
+              <ComicHeader comic={comic} />
             </div>
-            <ComicSidebarInfo comic={comic} />
+            <div className="flex flex-col gap-6 lg:flex-row">
+              <div className="flex min-w-0 flex-1 flex-col gap-6">
+                <ComicSynopsis synopsis={comic.synopsis} />
+                <ComicReadingSources comicSlug={comic.slug} />
+              </div>
+              <ComicSidebarInfo comic={comic} />
+            </div>
           </div>
         </div>
-      </div>
+      </ReadingStateProvider>
     </PageContainer>
   );
 }

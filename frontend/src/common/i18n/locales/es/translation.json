@@ -249,6 +249,8 @@
     "showPendingSources": "Mostrar fuentes pendientes de aprobar",
     "pendingTooltip": "Esta fuente aún no ha sido revisada y puede no ser fiable.",
     "rejectedTooltip": "Esta fuente fue rechazada y ya no se puede usar.",
+    "setPreferredEntry": "Marcar como preferida",
+    "unsetPreferredEntry": "Quitar como preferida",
     "suggestSource": {
       "trigger": "Proponer una fuente",
       "loginPrompt": "Inicia sesión para proponer una fuente",
