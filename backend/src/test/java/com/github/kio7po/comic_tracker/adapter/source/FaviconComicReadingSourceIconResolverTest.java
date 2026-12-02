@@ -24,7 +24,8 @@ class FaviconComicReadingSourceIconResolverTest {
         source.setUrl("https://mangadex.org");
 
         assertThat(resolver.resolveIconUrl(source))
-                .contains("https://www.google.com/s2/favicons?domain=mangadex.org&sz=32");
+                .contains("https://t1.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL"
+                        + "&nfrp=2&url=http://mangadex.org&size=32");
     }
 
 }

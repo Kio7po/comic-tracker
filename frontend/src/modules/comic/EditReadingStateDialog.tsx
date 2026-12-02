@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronsLeft, ChevronsRight, Minus, Plus, BookmarkOff, TriangleAlert } from 'lucide-react';
+import { ChevronsLeft, ChevronsRight, Minus, Plus, BookmarkOff } from 'lucide-react';
 import { remove, update } from '@/services/readingState/api/readingState';
 import type { ReadingState, ReadingStateStatus } from '@/services/readingState/types';
 import { findByComic } from '@/services/source/api/readingEntry';
@@ -8,7 +8,6 @@ import type { ComicReadingEntry } from '@/services/source/types';
 import { ApiError, ProblemType } from '@/common/api';
 import { MOBILE_QUERY, useMediaQuery } from '@/common/hooks/useMediaQuery';
 import ConfirmDialog from '@/common/components/ConfirmDialog';
-import { Badge } from '@/common/components/ui/badge';
 import { Button } from '@/common/components/ui/button';
 import { toast } from '@/common/components/ui/toast';
 import {
@@ -41,6 +40,7 @@ import {
 import { Spinner } from '@/common/components/ui/spinner';
 import { Textarea } from '@/common/components/ui/textarea';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/common/components/ui/tooltip';
+import ComicReadingEntryInfo from './ComicReadingEntryInfo';
 import type { ComicWithChapters } from './ReadingStateButton';
 
 const STATUSES: ReadingStateStatus[] = ['READING', 'COMPLETED', 'ON_HOLD', 'PLAN_TO_READ', 'DROPPED'];
@@ -48,10 +48,6 @@ const STATUSES: ReadingStateStatus[] = ['READING', 'COMPLETED', 'ON_HOLD', 'PLAN
 const NOTES_MAX_LENGTH = 2048;
 // Entry ids are always numeric, so this can never collide with a real one.
 const NO_PREFERRED_ENTRY = 'none';
-
-function languageLabel(locale: string): string {
-  return locale.split('-')[0].toUpperCase();
-}
 
 interface EditReadingStateDialogProps {
   comic: ComicWithChapters;
@@ -210,20 +206,16 @@ function EditReadingStateDialog({
   // Shared between the trigger's closed-state display and each dropdown item, so both agree on
   // what an entry looks like instead of the trigger falling back to plain text.
   function renderEntryLabel(entry: ComicReadingEntry) {
+    return <ComicReadingEntryInfo entry={entry} withTooltips={false} />;
+  }
+
+  // Same shape and size as a source's icon, but an empty dashed box: next to the entries' three
+  // lines a bare text would almost vanish, and this says "nothing here" in the same visual language.
+  function renderNoPreferredEntryLabel() {
     return (
-      <span className="flex min-w-0 items-center gap-1.5">
-        <span className="truncate">{entry.source.name}</span>
-        <Badge variant="outline">{languageLabel(entry.locale)}</Badge>
-        {entry.status === 'PENDING' && (
-          <span className="inline-flex shrink-0 text-amber-500" title={t('detail.pendingTooltip')}>
-            <TriangleAlert className="size-3.5" />
-          </span>
-        )}
-        {entry.status === 'REJECTED' && (
-          <Badge variant="destructive" title={t('detail.rejectedTooltip')}>
-            {t('detail.readingState.obsolete')}
-          </Badge>
-        )}
+      <span className="flex min-w-0 items-center gap-2">
+        <span className="size-8 shrink-0 rounded-md border-2 border-dashed border-muted-foreground/40" />
+        <span className="truncate text-muted-foreground">{t('detail.readingState.preferredEntryNone')}</span>
       </span>
     );
   }
@@ -324,20 +316,25 @@ function EditReadingStateDialog({
             disabled={isLoadingEntries || hasEntriesLoadError}
             onValueChange={(value) => setSelectedEntryId(value === NO_PREFERRED_ENTRY ? null : Number(value))}
           >
-            <SelectTrigger id={preferredEntrySelectId} className="w-full">
+            {/* An entry takes up to three lines, so unlike the other selects the trigger grows with it
+                instead of keeping a fixed height and cutting the value to one line. */}
+            <SelectTrigger
+              id={preferredEntrySelectId}
+              className="w-full py-1.5 data-[size=default]:h-auto data-[size=default]:min-h-9 *:data-[slot=select-value]:line-clamp-none *:data-[slot=select-value]:min-w-0"
+            >
               <SelectValue>
                 {(value: string) => {
                   if (isLoadingEntries) return t('detail.readingState.loadingEntries');
                   if (hasEntriesLoadError) return t('detail.readingState.entriesLoadError');
-                  if (value === NO_PREFERRED_ENTRY) return t('detail.readingState.preferredEntryNone');
+                  if (value === NO_PREFERRED_ENTRY) return renderNoPreferredEntryLabel();
                   const entry = entries.find((candidate) => String(candidate.id) === value);
-                  return entry ? renderEntryLabel(entry) : t('detail.readingState.preferredEntryNone');
+                  return entry ? renderEntryLabel(entry) : renderNoPreferredEntryLabel();
                 }}
               </SelectValue>
             </SelectTrigger>
             <SelectContent>
               <SelectGroup>
-                <SelectItem value={NO_PREFERRED_ENTRY}>{t('detail.readingState.preferredEntryNone')}</SelectItem>
+                <SelectItem value={NO_PREFERRED_ENTRY}>{renderNoPreferredEntryLabel()}</SelectItem>
                 {selectableEntries.map((entry) => (
                   <SelectItem key={entry.id} value={String(entry.id)} disabled={entry.status === 'REJECTED'}>
                     {renderEntryLabel(entry)}
@@ -416,7 +413,7 @@ function EditReadingStateDialog({
                   className="absolute inset-0 h-full w-full object-cover object-[center_25%] mask-[linear-gradient(to_bottom,black,transparent)]"
                 />
               )}
-              <DrawerHeader className="relative min-h-44 justify-end">
+              <DrawerHeader className="relative min-h-38 justify-end">
                 <DrawerTitle className="text-lg">{comic.title}</DrawerTitle>
                 <DrawerDescription>{t('detail.readingState.title')}</DrawerDescription>
               </DrawerHeader>

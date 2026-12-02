@@ -1,30 +1,27 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router';
-import { ExternalLink as ExternalLinkIcon, Search, TriangleAlert } from 'lucide-react';
+import { Search } from 'lucide-react';
+import { update } from '@/services/readingState/api/readingState';
 import { findByComic } from '@/services/source/api/readingEntry';
 import type { ComicReadingEntry } from '@/services/source/types';
+import { ApiError, ProblemType } from '@/common/api';
 import { useAuth } from '@/common/components/AuthProvider';
-import ExternalLink from '@/common/components/ExternalLink';
-import TruncatedText from '@/common/components/TruncatedText';
+import { toast } from '@/common/components/ui/toast';
 import { appendFromParam } from '@/common/lib/authRedirect';
-import { formatRelativeTime } from '@/common/lib/formatRelativeTime';
 import { createLanguageNameFormatter } from '@/common/lib/languageName';
 import { cn } from '@/common/lib/utils';
 import { useLocalStorage } from '@/common/hooks/useLocalStorage';
-import { Badge } from '@/common/components/ui/badge';
 import { buttonVariants } from '@/common/components/ui/button';
 import { Card, CardContent } from '@/common/components/ui/card';
 import { Checkbox } from '@/common/components/ui/checkbox';
 import { Label } from '@/common/components/ui/label';
 import { Spinner } from '@/common/components/ui/spinner';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/common/components/ui/tooltip';
+import ComicReadingEntryRow from './ComicReadingEntryRow';
+import { preferredEntryRequest } from './preferredEntryRequest';
+import { useReadingState } from './ReadingStateProvider';
 import ReadingSourceLocaleFilter from './ReadingSourceLocaleFilter';
 import SuggestReadingSourceDialog from './SuggestReadingSourceDialog';
-
-function languageLabel(locale: string): string {
-  return locale.split('-')[0].toUpperCase();
-}
 
 function ComicReadingSources({ comicSlug }: Readonly<{ comicSlug: string }>) {
   const { t, i18n } = useTranslation();
@@ -34,6 +31,9 @@ function ComicReadingSources({ comicSlug }: Readonly<{ comicSlug: string }>) {
   const [entries, setEntries] = useState<ComicReadingEntry[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
+  const { readingState, setReadingState } = useReadingState();
+  const preferredEntryId = readingState?.preferredEntry?.id ?? null;
+  const [savingEntryId, setSavingEntryId] = useState<number | null>(null);
   const [showPending, setShowPending] = useLocalStorage('showPendingReadingSources', false);
   // Defaults to the user's preferred reading locale so the list opens
   // already narrowed to it; empty means "no filter, show every language".
@@ -91,11 +91,33 @@ function ComicReadingSources({ comicSlug }: Readonly<{ comicSlug: string }>) {
     effectiveLocaleCodes.length === defaultLocaleCodes.length &&
     defaultLocaleCodes.every((code) => effectiveLocaleCodes.includes(code));
 
+  // The preferred entry always shows, even when the filters (or it being rejected) would hide it:
+  // otherwise the user would see "no preference" while having one.
   const visibleEntries = entries.filter(
     (entry) =>
-      (entry.status === 'APPROVED' || (showPending && entry.status === 'PENDING')) &&
-      (effectiveLocaleCodes.length === 0 || effectiveLocaleCodes.includes(entry.locale)),
+      entry.id === preferredEntryId ||
+      ((entry.status === 'APPROVED' || (showPending && entry.status === 'PENDING')) &&
+        (effectiveLocaleCodes.length === 0 || effectiveLocaleCodes.includes(entry.locale))),
   );
+
+  async function handleTogglePreferred(entry: ComicReadingEntry) {
+    if (!readingState) return;
+    setSavingEntryId(entry.id);
+    try {
+      const newPreferredId = entry.id === preferredEntryId ? null : entry.id;
+      setReadingState(await update(comicSlug, preferredEntryRequest(readingState, newPreferredId)));
+    } catch (error) {
+      if (error instanceof ApiError && error.type === ProblemType.READING_STATE_NOT_FOUND) {
+        // Removed elsewhere (another tab, the library...): nothing left to set a preference on.
+        toast.add({ title: t('detail.readingState.errors.alreadyRemoved'), type: 'info' });
+        setReadingState(null);
+      } else {
+        toast.add({ title: t('errors.actionFailed'), type: 'error' });
+      }
+    } finally {
+      setSavingEntryId(null);
+    }
+  }
 
   function renderList() {
     if (isLoading) {
@@ -116,44 +138,12 @@ function ComicReadingSources({ comicSlug }: Readonly<{ comicSlug: string }>) {
       <ul className="mt-2 flex flex-col gap-2">
         {visibleEntries.map((entry) => (
           <li key={entry.id}>
-            <ExternalLink
-              href={entry.url}
-              title={entry.url}
-              className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2 text-sm transition-colors hover:bg-muted"
-            >
-              <span className="flex min-w-0 items-center gap-2">
-                {entry.source.iconUrl && (
-                  <img src={entry.source.iconUrl} alt="" className="size-8 shrink-0 rounded-md" />
-                )}
-                <span className="flex min-w-0 flex-col">
-                  <span className="flex min-w-0 items-center gap-2 font-medium text-foreground">
-                    <TruncatedText text={entry.source.name} />
-                    {entry.status === 'PENDING' && (
-                      <Tooltip>
-                        <TooltipTrigger
-                          render={<span tabIndex={0} className="inline-flex shrink-0 text-amber-500" />}
-                        >
-                          <TriangleAlert className="size-4" />
-                        </TooltipTrigger>
-                        <TooltipContent>{t('detail.pendingTooltip')}</TooltipContent>
-                      </Tooltip>
-                    )}
-                  </span>
-                  {(entry.availableChapters !== null || entry.latestChapterAt !== null) && (
-                    <span className="text-xs text-muted-foreground">
-                      {entry.availableChapters !== null && `${entry.availableChapters} ${t('detail.chapters')}`}
-                      {entry.availableChapters !== null && entry.latestChapterAt !== null && ' · '}
-                      {entry.latestChapterAt !== null &&
-                        `${t('detail.updated')} ${formatRelativeTime(entry.latestChapterAt, i18n.language)}`}
-                    </span>
-                  )}
-                </span>
-              </span>
-              <span className="flex items-center gap-2 text-muted-foreground">
-                <Badge variant="outline">{languageLabel(entry.locale)}</Badge>
-                <ExternalLinkIcon className="size-4" />
-              </span>
-            </ExternalLink>
+            <ComicReadingEntryRow
+              entry={entry}
+              isPreferred={entry.id === preferredEntryId}
+              onTogglePreferred={readingState ? handleTogglePreferred : undefined}
+              isSaving={savingEntryId === entry.id}
+            />
           </li>
         ))}
       </ul>

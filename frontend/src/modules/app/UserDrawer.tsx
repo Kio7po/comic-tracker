@@ -2,7 +2,8 @@ import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { displayNameInitials } from '@/common/lib/displayNameInitials';
 import { cn } from '@/common/lib/utils';
-import { Avatar, AvatarFallback, AvatarImage } from '@/common/components/ui/avatar';
+import ColoredAvatarFallback from '@/common/components/ColoredAvatarFallback';
+import { Avatar, AvatarImage } from '@/common/components/ui/avatar';
 import { Drawer, DrawerClose, DrawerContent, DrawerHeader, DrawerTitle, DrawerTrigger } from '@/common/components/ui/drawer';
 import type { UserMenuItem } from './UserMenu';
 import type { UserResponse } from '@/services/user/types';
@@ -27,14 +28,14 @@ function UserDrawer({ user, items }: Readonly<{ user: UserResponse; items: UserM
       <DrawerTrigger className="ml-auto flex items-center rounded-full p-1 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50">
         <Avatar>
           <AvatarImage src={user.pictureUrl ?? undefined} alt="" />
-          <AvatarFallback>{displayNameInitials(user.displayName)}</AvatarFallback>
+          <ColoredAvatarFallback seed={user.username}>{displayNameInitials(user.displayName)}</ColoredAvatarFallback>
         </Avatar>
       </DrawerTrigger>
       <DrawerContent>
         <DrawerHeader className="items-center text-center">
           <Avatar className="size-12">
             <AvatarImage src={user.pictureUrl ?? undefined} alt="" />
-            <AvatarFallback>{displayNameInitials(user.displayName)}</AvatarFallback>
+            <ColoredAvatarFallback seed={user.username}>{displayNameInitials(user.displayName)}</ColoredAvatarFallback>
           </Avatar>
           <DrawerTitle className="text-base font-normal text-muted-foreground">
             {t('nav.loggedInAs')} <span className="font-semibold text-foreground">{user.displayName}</span>
