@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useLocation } from 'react-router';
+import { Link, useLocation, useNavigationType } from 'react-router';
 import { Search } from 'lucide-react';
 import { update } from '@/services/readingState/api/readingState';
 import { findByComic } from '@/services/source/api/readingEntry';
@@ -19,6 +19,7 @@ import { Label } from '@/common/components/ui/label';
 import { Spinner } from '@/common/components/ui/spinner';
 import ComicReadingEntryRow from './ComicReadingEntryRow';
 import { preferredEntryRequest } from './preferredEntryRequest';
+import { suggestedEntryIdFrom } from './suggestedEntry';
 import { useReadingState } from './ReadingStateProvider';
 import ReadingSourceLocaleFilter from './ReadingSourceLocaleFilter';
 import SuggestReadingSourceDialog from './SuggestReadingSourceDialog';
@@ -34,6 +35,12 @@ function ComicReadingSources({ comicSlug }: Readonly<{ comicSlug: string }>) {
   const { readingState, setReadingState } = useReadingState();
   const preferredEntryId = readingState?.preferredEntry?.id ?? null;
   const [savingEntryId, setSavingEntryId] = useState<number | null>(null);
+  // The entry the user has just suggested, when this page was reached by suggesting it. Only on a PUSH: a reload, or
+  // going back to this page, keeps the navigation's state but isn't that arrival any more.
+  const navigationType = useNavigationType();
+  const [suggestedEntryId] = useState(() =>
+    navigationType === 'PUSH' ? suggestedEntryIdFrom(location.state) : null,
+  );
   const [showPending, setShowPending] = useLocalStorage('showPendingReadingSources', false);
   // Defaults to the user's preferred reading locale so the list opens
   // already narrowed to it; empty means "no filter, show every language".
@@ -92,10 +99,12 @@ function ComicReadingSources({ comicSlug }: Readonly<{ comicSlug: string }>) {
     defaultLocaleCodes.every((code) => effectiveLocaleCodes.includes(code));
 
   // The preferred entry always shows, even when the filters (or it being rejected) would hide it:
-  // otherwise the user would see "no preference" while having one.
+  // otherwise the user would see "no preference" while having one. The same goes for the one just suggested, which is
+  // pending and so hidden by default: it's what the user came back to use.
   const visibleEntries = entries.filter(
     (entry) =>
       entry.id === preferredEntryId ||
+      entry.id === suggestedEntryId ||
       ((entry.status === 'APPROVED' || (showPending && entry.status === 'PENDING')) &&
         (effectiveLocaleCodes.length === 0 || effectiveLocaleCodes.includes(entry.locale))),
   );
@@ -141,6 +150,7 @@ function ComicReadingSources({ comicSlug }: Readonly<{ comicSlug: string }>) {
             <ComicReadingEntryRow
               entry={entry}
               isPreferred={entry.id === preferredEntryId}
+              isHighlighted={entry.id === suggestedEntryId}
               onTogglePreferred={readingState ? handleTogglePreferred : undefined}
               isSaving={savingEntryId === entry.id}
             />

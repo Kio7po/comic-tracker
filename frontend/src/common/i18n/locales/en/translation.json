@@ -320,6 +320,7 @@
       "openSite": "Open on the site",
       "locale": "Language",
       "localePlaceholder": "Search for a language…",
+      "localeSuggested": "Suggested from the synopsis. Check it.",
       "noLanguagesFound": "No languages found.",
       "suggest": "Suggest",
       "suggesting": "Suggesting…",

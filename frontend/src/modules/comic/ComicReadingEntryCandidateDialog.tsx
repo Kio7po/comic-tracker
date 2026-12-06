@@ -7,9 +7,9 @@ import { findCandidateDetails } from '@/services/source/api/readingSource';
 import type { ComicReadingEntryCandidateDetails } from '@/services/source/types';
 import { ApiError, ProblemType } from '@/common/api';
 import { MOBILE_QUERY, useMediaQuery } from '@/common/hooks/useMediaQuery';
+import { detectLanguage } from '@/common/lib/detectLanguage';
 import { formatRelativeTime } from '@/common/lib/formatRelativeTime';
 import { cn } from '@/common/lib/utils';
-import { useAuth } from '@/common/components/AuthProvider';
 import ExternalLink from '@/common/components/ExternalLink';
 import LanguageCombobox from '@/common/components/LanguageCombobox';
 import { Button, buttonVariants } from '@/common/components/ui/button';
@@ -22,11 +22,12 @@ import {
   DrawerFooter,
   DrawerTitle,
 } from '@/common/components/ui/drawer';
-import { Field, FieldError, FieldLabel } from '@/common/components/ui/field';
+import { Field, FieldDescription, FieldError, FieldLabel } from '@/common/components/ui/field';
 import { Spinner } from '@/common/components/ui/spinner';
 import { toast } from '@/common/components/ui/toast';
 import ComicReadingEntryCandidateCover from './ComicReadingEntryCandidateCover';
 import type { EntryCandidateSelection } from './searchEntryCandidates';
+import { suggestedEntryNavigationState } from './suggestedEntry';
 
 interface ComicReadingEntryCandidateDialogProps {
   comicSlug: string;
@@ -46,23 +47,32 @@ function ComicReadingEntryCandidateDialog({
   onClose,
 }: Readonly<ComicReadingEntryCandidateDialogProps>) {
   const { t, i18n } = useTranslation();
-  const { user } = useAuth();
   const navigate = useNavigate();
   const isMobile = useMediaQuery(MOBILE_QUERY);
   const { source, providerKey, candidate } = selection;
 
   const [details, setDetails] = useState<ComicReadingEntryCandidateDetails | null>(null);
   const [isLoadingDetails, setIsLoadingDetails] = useState(true);
-  // The language of the content, not of the interface: starts from the user's preferred reading language.
-  const [locale, setLocale] = useState(() => user?.locale ?? i18n.language.split('-')[0]);
+  // The language of the content, not of the interface. It starts as what the synopsis says it is, and empty
+  // when that can't be told, so that the user has to pick one instead of letting a default go through.
+  const [locale, setLocale] = useState('');
+  const [suggestedLocale, setSuggestedLocale] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
 
+    // The detection is part of the wait: the form only shows once the language is settled, so it doesn't appear
+    // empty and fill itself in a moment later.
     findCandidateDetails(source.id, providerKey, candidate.externalId, { signal: controller.signal })
-      .then(setDetails)
+      .then(async (fetchedDetails) => {
+        const detected = fetchedDetails.synopsis ? await detectLanguage(fetchedDetails.synopsis) : null;
+        if (controller.signal.aborted) return;
+        setDetails(fetchedDetails);
+        setSuggestedLocale(detected);
+        setLocale(detected ?? '');
+      })
       .catch(() => {
         // Left as null: the candidate still shows up and can be suggested, saying the details didn't load.
       })
@@ -83,14 +93,15 @@ function ComicReadingEntryCandidateDialog({
     setSubmitError(null);
 
     try {
-      await submitFromCandidate(comicSlug, {
+      const entry = await submitFromCandidate(comicSlug, {
         sourceId: source.id,
         providerKey,
         externalId: candidate.externalId,
         locale,
       });
       toast.add({ title: t('candidateSearch.dialog.success'), type: 'success' });
-      void navigate(`/comics/${comicSlug}`);
+      // The new entry is pending, which the comic's page hides by default: it's told which one it is so that it shows it.
+      void navigate(`/comics/${comicSlug}`, { state: suggestedEntryNavigationState(entry.id) });
     } catch (error) {
       if (
         error instanceof ApiError &&
@@ -166,15 +177,18 @@ function ComicReadingEntryCandidateDialog({
     // Without details we don't know whether there's a synopsis; the fields already say the details didn't load.
     if (details === null) return null;
     return (
-      <p className="max-h-40 overflow-y-auto text-sm text-muted-foreground">
+      // On a phone it's what gives way first when the drawer runs out of height (min-h-0 lets it shrink below its
+      // text), so that the rest doesn't have to scroll.
+      <p className="max-h-40 min-h-0 shrink overflow-y-auto text-sm text-muted-foreground">
         {details.synopsis ?? t('detail.noSynopsis')}
       </p>
     );
   }
 
-  function renderBody() {
+  // What the candidate is: cover, data and synopsis. The part of the drawer that can scroll.
+  function renderDetails() {
     return (
-      <div className="flex flex-col gap-4">
+      <>
         <div className="flex items-start gap-4">
           <ComicReadingEntryCandidateCover coverUrl={candidate.coverUrl} className="w-28 shrink-0" />
           <div className="flex min-w-0 flex-1 flex-col gap-2">
@@ -184,6 +198,14 @@ function ComicReadingEntryCandidateDialog({
           </div>
         </div>
         {renderSynopsis()}
+      </>
+    );
+  }
+
+  // What the user has to do. In the drawer it stays out of the scrolling part, so it can't end up hidden below it.
+  function renderLanguageField() {
+    return (
+      <>
         <Field>
           <FieldLabel htmlFor="candidate-entry-locale">{t('candidateSearch.dialog.locale')}</FieldLabel>
           <LanguageCombobox
@@ -193,10 +215,23 @@ function ComicReadingEntryCandidateDialog({
             placeholder={t('candidateSearch.dialog.localePlaceholder')}
             emptyMessage={t('candidateSearch.dialog.noLanguagesFound')}
           />
+          {suggestedLocale !== null && locale === suggestedLocale && (
+            // Closer to the picker than the gap between fields, since it's about that picker.
+            <FieldDescription className="last:-mt-1.5">{t('candidateSearch.dialog.localeSuggested')}</FieldDescription>
+          )}
         </Field>
         <div className="min-h-4">
           <FieldError className="text-xs">{submitError}</FieldError>
         </div>
+      </>
+    );
+  }
+
+  function renderBody() {
+    return (
+      <div className="flex flex-col gap-4">
+        {renderDetails()}
+        {renderLanguageField()}
       </div>
     );
   }
@@ -251,7 +286,9 @@ function ComicReadingEntryCandidateDialog({
             <div className="p-8">{renderLoader()}</div>
           ) : (
             <form onSubmit={handleSubmit} noValidate className="flex min-h-0 flex-1 flex-col">
-              <div className="overflow-y-auto px-4 pt-4">{renderBody()}</div>
+              {/* Only the details scroll, and only when even the synopsis, which shrinks first, isn't enough. */}
+              <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pt-4">{renderDetails()}</div>
+              <div className="flex flex-col gap-4 px-4 pt-4">{renderLanguageField()}</div>
               <DrawerFooter>
                 {renderSubmitButton()}
                 {renderOpenSiteButton()}
