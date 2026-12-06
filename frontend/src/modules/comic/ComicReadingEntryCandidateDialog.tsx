@@ -27,6 +27,7 @@ import { Spinner } from '@/common/components/ui/spinner';
 import { toast } from '@/common/components/ui/toast';
 import ComicReadingEntryCandidateCover from './ComicReadingEntryCandidateCover';
 import type { EntryCandidateSelection } from './searchEntryCandidates';
+import { suggestedEntryNavigationState } from './suggestedEntry';
 
 interface ComicReadingEntryCandidateDialogProps {
   comicSlug: string;
@@ -92,14 +93,15 @@ function ComicReadingEntryCandidateDialog({
     setSubmitError(null);
 
     try {
-      await submitFromCandidate(comicSlug, {
+      const entry = await submitFromCandidate(comicSlug, {
         sourceId: source.id,
         providerKey,
         externalId: candidate.externalId,
         locale,
       });
       toast.add({ title: t('candidateSearch.dialog.success'), type: 'success' });
-      void navigate(`/comics/${comicSlug}`);
+      // The new entry is pending, which the comic's page hides by default: it's told which one it is so that it shows it.
+      void navigate(`/comics/${comicSlug}`, { state: suggestedEntryNavigationState(entry.id) });
     } catch (error) {
       if (
         error instanceof ApiError &&

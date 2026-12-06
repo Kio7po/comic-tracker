@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Bookmark, ExternalLink as ExternalLinkIcon } from 'lucide-react';
 import type { ComicReadingEntry } from '@/services/source/types';
@@ -11,20 +12,35 @@ import ComicReadingEntryInfo from './ComicReadingEntryInfo';
 interface ComicReadingEntryRowProps {
   entry: ComicReadingEntry;
   isPreferred: boolean;
+  // The entry the user has just suggested: marked, and brought into view when the row appears.
+  isHighlighted?: boolean;
   // Undefined when the preference can't be changed from here (the comic isn't in the library).
   onTogglePreferred?: (entry: ComicReadingEntry) => void;
   isSaving: boolean;
 }
 
-function ComicReadingEntryRow({ entry, isPreferred, onTogglePreferred, isSaving }: Readonly<ComicReadingEntryRowProps>) {
+function ComicReadingEntryRow({
+  entry,
+  isPreferred,
+  isHighlighted = false,
+  onTogglePreferred,
+  isSaving,
+}: Readonly<ComicReadingEntryRowProps>) {
   const { t } = useTranslation();
+  const rowRef = useRef<HTMLDivElement>(null);
   const toggleLabel = isPreferred ? t('detail.unsetPreferredEntry') : t('detail.setPreferredEntry');
+
+  useEffect(() => {
+    if (isHighlighted) rowRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }, [isHighlighted]);
 
   return (
     <div
+      ref={rowRef}
       className={cn(
         'flex items-center gap-1 rounded-md border border-border text-sm transition-colors',
         isPreferred && 'border-primary',
+        isHighlighted && 'bg-primary/5 ring-2 ring-primary/40',
       )}
     >
       {/* The button can't live inside the link (a button inside an <a> isn't valid HTML), so the
