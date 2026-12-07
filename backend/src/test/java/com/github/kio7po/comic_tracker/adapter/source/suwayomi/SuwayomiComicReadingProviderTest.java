@@ -24,6 +24,9 @@ import io.github.resilience4j.ratelimiter.RateLimiterConfig;
 import io.github.resilience4j.ratelimiter.RateLimiterRegistry;
 import io.github.resilience4j.ratelimiter.RequestNotPermitted;
 
+import com.github.kio7po.comic_tracker.domain.common.SortDirection;
+import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingChapterDetails;
+import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingChapterPage;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingCoverImage;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingEntryDetails;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingEntryTarget;
@@ -52,7 +55,11 @@ class SuwayomiComicReadingProviderTest {
     private static final String MANGA_AND_CHAPTERS_JSON = """
             { "data": { "fetchMangaAndChapters": {
               "manga": { "id": 2, "title": "Solo Leveling", "realUrl": "%s" },
-              "chapters": [ { "uploadDate": "1700000000000" }, { "uploadDate": "1710000000000" } ]
+              "chapters": [
+                { "id": 21, "name": "Capitulo 2", "chapterNumber": 2.0, "sourceOrder": 2,
+                  "realUrl": "https://www.leercapitulo.co/leer/x/2/", "uploadDate": "1710000000000" },
+                { "id": 20, "name": "Capitulo 1", "chapterNumber": 1.0, "sourceOrder": 1,
+                  "realUrl": "https://www.leercapitulo.co/leer/x/1/", "uploadDate": "1700000000000" } ]
             } } }
             """.formatted(COMIC_URL);
 
@@ -326,6 +333,42 @@ class SuwayomiComicReadingProviderTest {
         assertThat(results).containsExactly(new ComicReadingEntryCandidate("1", "Level Up Alone", null, null),
                 new ComicReadingEntryCandidate("2", "Solo Leveling", COMIC_URL, null));
         server.verify();
+    }
+
+    @Test
+    void fetchChapters_firstPageHoldsEveryChapterInTheRequestedDirection() {
+        expectMangaAndChapters();
+
+        ComicReadingChapterPage page = provider().fetchChapters(LINKED_SOURCE, new ComicReadingEntryTarget(null, "2"),
+                1, SortDirection.DESC);
+
+        assertThat(page.chapters()).extracting(ComicReadingChapterDetails::externalId).containsExactly("21", "20");
+        assertThat(page.total()).isEqualTo(2);
+        assertThat(page.pageSize()).isEqualTo(2);
+        server.verify();
+    }
+
+    @Test
+    void fetchChapters_aLaterPageIsEmptyAndDoesNotAskTheSite() {
+        // Propósito: Suwayomi da los capítulos de una vez en la primera página, así que pedir una posterior no debe
+        // volver a pedírselos al sitio remoto, que es una llamada cara y limitada.
+        //
+        // Flujo: se pide la página 2 de una obra ya vinculada; el servidor simulado no tiene ninguna petición esperada,
+        // así que cualquier llamada a Suwayomi haría fallar el test.
+        ComicReadingChapterPage page = provider().fetchChapters(LINKED_SOURCE, new ComicReadingEntryTarget(null, "2"),
+                2, SortDirection.ASC);
+
+        assertThat(page.chapters()).isEmpty();
+        server.verify();
+    }
+
+    @Test
+    void fetchChapters_throwsWhenTheExternalIdIsNotANumber() {
+        SuwayomiComicReadingProvider provider = provider();
+        ComicReadingEntryTarget entry = new ComicReadingEntryTarget(null, "2; drop");
+
+        assertThatThrownBy(() -> provider.fetchChapters(LINKED_SOURCE, entry, 1, SortDirection.ASC))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test

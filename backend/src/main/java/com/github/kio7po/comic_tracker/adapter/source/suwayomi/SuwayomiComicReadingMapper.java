@@ -1,11 +1,16 @@
 package com.github.kio7po.comic_tracker.adapter.source.suwayomi;
 
+import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.OptionalLong;
 
+import com.github.kio7po.comic_tracker.domain.common.SortDirection;
 import com.github.kio7po.comic_tracker.domain.enums.ComicStatus;
+import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingChapterDetails;
+import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingChapterPage;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingCoverLocation;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingEntryDetails;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingEntryCandidate;
@@ -45,6 +50,35 @@ final class SuwayomiComicReadingMapper {
                 suwayomiManga.title(), chapters.size(), latestChapterAt(chapters),
                 nullIfBlank(suwayomiManga.author()), toComicStatus(suwayomiManga.status()),
                 nullIfBlank(suwayomiManga.description()));
+    }
+
+    // Suwayomi da todos los capítulos de una vez, así que es una única página del tamaño del total; en descendente se
+    // invierte la lista, que se ordena por sourceOrder (1 = el más antiguo) en vez de fiarse del orden de la respuesta.
+    static ComicReadingChapterPage toChapterPage(List<SuwayomiChapterDto> chapters, SortDirection direction) {
+        List<SuwayomiChapterDto> ascending = chapters.stream()
+                .sorted(Comparator.comparing(SuwayomiChapterDto::sourceOrder))
+                .toList();
+        List<SuwayomiChapterDto> ordered = direction == SortDirection.ASC ? ascending : ascending.reversed();
+        return new ComicReadingChapterPage(ordered.stream().map(SuwayomiComicReadingMapper::toChapterDetails).toList(),
+                chapters.size(), Math.max(chapters.size(), 1));
+    }
+
+    private static ComicReadingChapterDetails toChapterDetails(SuwayomiChapterDto chapter) {
+        return new ComicReadingChapterDetails(chapter.id().toString(), toChapterNumber(chapter.chapterNumber()),
+                nullIfBlank(chapter.name()), nullIfBlank(chapter.realUrl()), toInstant(chapter.uploadDate()));
+    }
+
+    // Un número negativo es lo que Suwayomi usa para "el sitio no da número".
+    private static BigDecimal toChapterNumber(Double chapterNumber) {
+        return chapterNumber == null || chapterNumber < 0 ? null : BigDecimal.valueOf(chapterNumber);
+    }
+
+    private static Instant toInstant(String uploadDate) {
+        if (uploadDate == null) {
+            return null;
+        }
+        long millis = Long.parseLong(uploadDate);
+        return millis > 0 ? Instant.ofEpochMilli(millis) : null;
     }
 
     // "UNKNOWN" y lo que no reconocemos quedan en null: no se sabe. OTHER es solo para un estado que Suwayomi sí

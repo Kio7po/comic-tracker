@@ -2,6 +2,7 @@ package com.github.kio7po.comic_tracker.adapter.source.suwayomi;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 
@@ -11,7 +12,10 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import com.github.kio7po.comic_tracker.domain.common.SortDirection;
 import com.github.kio7po.comic_tracker.domain.enums.ComicStatus;
+import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingChapterDetails;
+import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingChapterPage;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingCoverLocation;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingEntryDetails;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingEntryCandidate;
@@ -74,8 +78,8 @@ class SuwayomiComicReadingMapperTest {
     @Test
     void toReadingEntryDetails_mapsIdUrlTitleChapterCountAndNewestUploadDate() {
         SuwayomiMangaWithChaptersDto dto = new SuwayomiMangaWithChaptersDto(MANGA,
-                List.of(new SuwayomiChapterDto("1700000000000"), new SuwayomiChapterDto("1710000000000"),
-                        new SuwayomiChapterDto("1705000000000")));
+                List.of(chapterUploadedAt("1700000000000"), chapterUploadedAt("1710000000000"),
+                        chapterUploadedAt("1705000000000")));
 
         ComicReadingEntryDetails details = SuwayomiComicReadingMapper.toReadingEntryDetails(dto);
 
@@ -89,7 +93,7 @@ class SuwayomiComicReadingMapperTest {
     @Test
     void toReadingEntryDetails_ignoresChaptersWithoutUploadDateWhenLookingForTheNewest() {
         SuwayomiMangaWithChaptersDto dto = new SuwayomiMangaWithChaptersDto(MANGA,
-                List.of(new SuwayomiChapterDto("0"), new SuwayomiChapterDto("1700000000000")));
+                List.of(chapterUploadedAt("0"), chapterUploadedAt("1700000000000")));
 
         ComicReadingEntryDetails details = SuwayomiComicReadingMapper.toReadingEntryDetails(dto);
 
@@ -100,9 +104,83 @@ class SuwayomiComicReadingMapperTest {
     @Test
     void toReadingEntryDetails_leavesLatestChapterAtNullWhenNoChapterHasAnUploadDate() {
         SuwayomiMangaWithChaptersDto dto = new SuwayomiMangaWithChaptersDto(MANGA,
-                List.of(new SuwayomiChapterDto("0")));
+                List.of(chapterUploadedAt("0")));
 
         assertThat(SuwayomiComicReadingMapper.toReadingEntryDetails(dto).latestChapterAt()).isNull();
+    }
+
+    private static SuwayomiChapterDto chapterUploadedAt(String uploadDate) {
+        return new SuwayomiChapterDto(1, "Capitulo 1", 1.0, 1, "https://www.leercapitulo.co/leer/x/1/", uploadDate);
+    }
+
+    private static SuwayomiChapterDto chapter(int id, double number, int sourceOrder) {
+        return new SuwayomiChapterDto(id, "Capitulo " + number, number,
+                sourceOrder, "https://www.leercapitulo.co/leer/x/" + number + "/", "1700000000000");
+    }
+
+    @Test
+    void toChapterPage_listsTheOldestFirstInAscendingOrderWhateverOrderTheResponseHad() {
+        List<SuwayomiChapterDto> inResponseOrder = List.of(chapter(12, 3.0, 3), chapter(10, 1.0, 1),
+                chapter(11, 2.0, 2));
+
+        ComicReadingChapterPage page = SuwayomiComicReadingMapper.toChapterPage(inResponseOrder, SortDirection.ASC);
+
+        assertThat(page.chapters()).extracting(ComicReadingChapterDetails::externalId)
+                .containsExactly("10", "11", "12");
+    }
+
+    @Test
+    void toChapterPage_listsTheNewestFirstInDescendingOrder() {
+        List<SuwayomiChapterDto> chapters = List.of(chapter(10, 1.0, 1), chapter(11, 2.0, 2), chapter(12, 3.0, 3));
+
+        ComicReadingChapterPage page = SuwayomiComicReadingMapper.toChapterPage(chapters, SortDirection.DESC);
+
+        assertThat(page.chapters()).extracting(ComicReadingChapterDetails::externalId)
+                .containsExactly("12", "11", "10");
+    }
+
+    @Test
+    void toChapterPage_isASinglePageHoldingEveryChapter() {
+        List<SuwayomiChapterDto> chapters = List.of(chapter(10, 1.0, 1), chapter(11, 2.0, 2));
+
+        ComicReadingChapterPage page = SuwayomiComicReadingMapper.toChapterPage(chapters, SortDirection.ASC);
+
+        assertThat(page.total()).isEqualTo(2);
+        assertThat(page.pageSize()).isEqualTo(2);
+    }
+
+    @Test
+    void toChapterPage_keepsAPositivePageSizeWhenThereAreNoChapters() {
+        ComicReadingChapterPage page = SuwayomiComicReadingMapper.toChapterPage(List.of(), SortDirection.ASC);
+
+        assertThat(page.chapters()).isEmpty();
+        assertThat(page.total()).isZero();
+        assertThat(page.pageSize()).isEqualTo(1);
+    }
+
+    @Test
+    void toChapterPage_mapsTheChapterFields() {
+        SuwayomiChapterDto chapter = new SuwayomiChapterDto(11, "Capitulo 200.5", 200.5, 208,
+                "https://www.leercapitulo.co/leer/x/200.5/", "1700000000000");
+
+        ComicReadingChapterDetails details = SuwayomiComicReadingMapper
+                .toChapterPage(List.of(chapter), SortDirection.ASC).chapters().get(0);
+
+        assertThat(details).isEqualTo(new ComicReadingChapterDetails("11", new BigDecimal("200.5"), "Capitulo 200.5",
+                "https://www.leercapitulo.co/leer/x/200.5/", Instant.ofEpochMilli(1700000000000L)));
+    }
+
+    @Test
+    void toChapterPage_leavesTheNumberDateAndUrlNullWhenSuwayomiGivesNone() {
+        SuwayomiChapterDto chapter = new SuwayomiChapterDto(11, "  ", -1.0, 1, null, "0");
+
+        ComicReadingChapterDetails details = SuwayomiComicReadingMapper
+                .toChapterPage(List.of(chapter), SortDirection.ASC).chapters().get(0);
+
+        assertThat(details.number()).isNull();
+        assertThat(details.title()).isNull();
+        assertThat(details.url()).isNull();
+        assertThat(details.publishedAt()).isNull();
     }
 
     @Test

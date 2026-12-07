@@ -8,21 +8,19 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.ExpectedCount;
 import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.RestClient;
 
@@ -30,6 +28,9 @@ import io.github.resilience4j.ratelimiter.RateLimiterConfig;
 import io.github.resilience4j.ratelimiter.RateLimiterRegistry;
 import io.github.resilience4j.ratelimiter.RequestNotPermitted;
 
+import com.github.kio7po.comic_tracker.domain.common.SortDirection;
+import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingChapterDetails;
+import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingChapterPage;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingEntryDetails;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingEntryTarget;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingEntryCandidate;
@@ -39,7 +40,6 @@ import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingSourceTarg
 class OlympusComicReadingProviderTest {
 
     private static final String BASE_URL = "https://olympusxyz.com";
-    private static final String PANEL_BASE_URL = "https://panel.olympusxyz.com";
     private static final Duration SERIES_LIST_TTL = Duration.ofMinutes(10);
     // Olympus sirve un único sitio, así que no usa la fuente que recibe: todos los tests le pasan la misma.
     private static final ComicReadingSourceTarget SOURCE = new ComicReadingSourceTarget(BASE_URL, null);
@@ -62,6 +62,26 @@ class OlympusComicReadingProviderTest {
 
     private static List<ComicReadingEntryCandidate> search(OlympusComicReadingProvider provider, String keywords) {
         return provider.search(SOURCE, keywords);
+    }
+
+    private static ComicReadingChapterPage fetchChapters(OlympusComicReadingProvider provider, int page,
+            SortDirection direction) {
+        return provider.fetchChapters(SOURCE,
+                new ComicReadingEntryTarget("https://olympusxyz.com/series/comic-berserk", null), page, direction);
+    }
+
+    // Each chapter is {id, name, published_at}, written as the site sends it.
+    private static String chapterPageJson(int total, int perPage, String... chapters) {
+        return """
+                {
+                  "data": [%s],
+                  "meta": { "current_page": 1, "total": %d, "per_page": %d }
+                }
+                """.formatted(String.join(",", chapters), total, perPage);
+    }
+
+    private static String chapterJson(long id, String name, String publishedAt) {
+        return "{ \"id\": %d, \"name\": \"%s\", \"published_at\": \"%s\" }".formatted(id, name, publishedAt);
     }
 
     private static String mangaDetailJson(String name) {
@@ -133,7 +153,7 @@ class OlympusComicReadingProviderTest {
         server.expect(requestTo(BASE_URL + "/api/series/berserk?type=comic"))
                 .andExpect(method(HttpMethod.GET))
                 .andRespond(withSuccess(mangaDetailJson("Berserk"), MediaType.APPLICATION_JSON));
-        server.expect(requestTo(PANEL_BASE_URL + "/api/series/berserk/chapters?page=1&direction=desc&type=comic"))
+        server.expect(requestTo(BASE_URL + "/api/series/berserk/chapters?page=1&direction=desc&type=comic"))
                 .andExpect(method(HttpMethod.GET))
                 .andRespond(withSuccess(chaptersJson(374, "2024-06-01T10:00:00.000000Z"), MediaType.APPLICATION_JSON));
 
@@ -146,7 +166,7 @@ class OlympusComicReadingProviderTest {
     void fetch_mapsASuccessfulResponseToDetails() {
         server.expect(requestTo(BASE_URL + "/api/series/berserk?type=comic"))
                 .andRespond(withSuccess(mangaDetailJson("Berserk"), MediaType.APPLICATION_JSON));
-        server.expect(requestTo(PANEL_BASE_URL + "/api/series/berserk/chapters?page=1&direction=desc&type=comic"))
+        server.expect(requestTo(BASE_URL + "/api/series/berserk/chapters?page=1&direction=desc&type=comic"))
                 .andRespond(withSuccess(chaptersJson(374, "2024-06-01T10:00:00.000000Z"), MediaType.APPLICATION_JSON));
 
         Optional<ComicReadingEntryDetails> result = fetch(provider, "https://olympusxyz.com/series/comic-berserk", null);
@@ -165,7 +185,7 @@ class OlympusComicReadingProviderTest {
 
         server.expect(requestTo(BASE_URL + "/api/series/berserk?type=comic"))
                 .andRespond(withSuccess(mangaDetailJson("Berserk"), MediaType.APPLICATION_JSON));
-        server.expect(requestTo(PANEL_BASE_URL + "/api/series/berserk/chapters?page=1&direction=desc&type=comic"))
+        server.expect(requestTo(BASE_URL + "/api/series/berserk/chapters?page=1&direction=desc&type=comic"))
                 .andRespond(withSuccess(chaptersJson(1, "2024-06-01T10:00:00.000000Z"), MediaType.APPLICATION_JSON));
 
         Optional<ComicReadingEntryDetails> result = fetch(provider,
@@ -190,7 +210,7 @@ class OlympusComicReadingProviderTest {
                 .andRespond(withSuccess(seriesListJson(), MediaType.APPLICATION_JSON));
         server.expect(requestTo(BASE_URL + "/api/series/one-piece?type=comic"))
                 .andRespond(withSuccess(mangaDetailJson("One Piece"), MediaType.APPLICATION_JSON));
-        server.expect(requestTo(PANEL_BASE_URL + "/api/series/one-piece/chapters?page=1&direction=desc&type=comic"))
+        server.expect(requestTo(BASE_URL + "/api/series/one-piece/chapters?page=1&direction=desc&type=comic"))
                 .andRespond(withSuccess(chaptersJson(1, "2024-06-01T10:00:00.000000Z"), MediaType.APPLICATION_JSON));
 
         Optional<ComicReadingEntryDetails> result = fetch(provider,
@@ -212,7 +232,7 @@ class OlympusComicReadingProviderTest {
                 .andRespond(withSuccess(seriesListJson(), MediaType.APPLICATION_JSON));
         server.expect(requestTo(BASE_URL + "/api/series/berserk?type=comic"))
                 .andRespond(withSuccess(mangaDetailJson("Berserk"), MediaType.APPLICATION_JSON));
-        server.expect(requestTo(PANEL_BASE_URL + "/api/series/berserk/chapters?page=1&direction=desc&type=comic"))
+        server.expect(requestTo(BASE_URL + "/api/series/berserk/chapters?page=1&direction=desc&type=comic"))
                 .andRespond(withSuccess(chaptersJson(1, "2024-06-01T10:00:00.000000Z"), MediaType.APPLICATION_JSON));
 
         Optional<ComicReadingEntryDetails> result = fetch(provider,
@@ -235,7 +255,7 @@ class OlympusComicReadingProviderTest {
                 .andRespond(withSuccess(seriesListJson(), MediaType.APPLICATION_JSON));
         server.expect(requestTo(BASE_URL + "/api/series/one-piece?type=comic"))
                 .andRespond(withSuccess(mangaDetailJson("One Piece"), MediaType.APPLICATION_JSON));
-        server.expect(requestTo(PANEL_BASE_URL + "/api/series/one-piece/chapters?page=1&direction=desc&type=comic"))
+        server.expect(requestTo(BASE_URL + "/api/series/one-piece/chapters?page=1&direction=desc&type=comic"))
                 .andRespond(withSuccess(chaptersJson(1, "2024-06-01T10:00:00.000000Z"), MediaType.APPLICATION_JSON));
 
         Optional<ComicReadingEntryDetails> result = fetch(provider, null, "3");
@@ -273,7 +293,7 @@ class OlympusComicReadingProviderTest {
                 .andRespond(withSuccess(seriesListJson(), MediaType.APPLICATION_JSON));
         server.expect(requestTo(BASE_URL + "/api/series/berserk?type=comic"))
                 .andRespond(withSuccess(mangaDetailJson("Berserk"), MediaType.APPLICATION_JSON));
-        server.expect(requestTo(PANEL_BASE_URL + "/api/series/berserk/chapters?page=1&direction=desc&type=comic"))
+        server.expect(requestTo(BASE_URL + "/api/series/berserk/chapters?page=1&direction=desc&type=comic"))
                 .andRespond(withSuccess(chaptersJson(1, "2024-06-01T10:00:00.000000Z"), MediaType.APPLICATION_JSON));
 
         fetch(provider, "https://olympusxyz.com/series/comic-berserk", "2");
@@ -285,7 +305,7 @@ class OlympusComicReadingProviderTest {
     void fetch_extractsTheSlugFromAUrlWithExtraPathSegments() {
         server.expect(requestTo(BASE_URL + "/api/series/berserk?type=comic"))
                 .andRespond(withSuccess(mangaDetailJson("Berserk"), MediaType.APPLICATION_JSON));
-        server.expect(requestTo(PANEL_BASE_URL + "/api/series/berserk/chapters?page=1&direction=desc&type=comic"))
+        server.expect(requestTo(BASE_URL + "/api/series/berserk/chapters?page=1&direction=desc&type=comic"))
                 .andRespond(withSuccess(chaptersJson(1, "2024-06-01T10:00:00.000000Z"), MediaType.APPLICATION_JSON));
 
         fetch(provider, "https://olympusxyz.com/series/comic-berserk/some-extra-segment", null);
@@ -327,7 +347,7 @@ class OlympusComicReadingProviderTest {
     void fetch_handlesAnEmptyChapterListByLeavingLatestChapterAtNull() {
         server.expect(requestTo(BASE_URL + "/api/series/berserk?type=comic"))
                 .andRespond(withSuccess(mangaDetailJson("Berserk"), MediaType.APPLICATION_JSON));
-        server.expect(requestTo(PANEL_BASE_URL + "/api/series/berserk/chapters?page=1&direction=desc&type=comic"))
+        server.expect(requestTo(BASE_URL + "/api/series/berserk/chapters?page=1&direction=desc&type=comic"))
                 .andRespond(withSuccess(chaptersJson(0), MediaType.APPLICATION_JSON));
 
         Optional<ComicReadingEntryDetails> result = fetch(provider, "https://olympusxyz.com/series/comic-berserk", null);
@@ -335,6 +355,98 @@ class OlympusComicReadingProviderTest {
         assertThat(result).isPresent();
         assertThat(result.get().availableChapters()).isZero();
         assertThat(result.get().latestChapterAt()).isNull();
+    }
+
+    @Test
+    void fetchChapters_asksTheMainDomainForTheRequestedPageAndDirection() {
+        server.expect(requestTo(BASE_URL + "/api/series/berserk/chapters?page=2&direction=asc&type=comic"))
+                .andExpect(method(HttpMethod.GET))
+                .andRespond(withSuccess(chapterPageJson(778, 40), MediaType.APPLICATION_JSON));
+
+        ComicReadingChapterPage page = fetchChapters(provider, 2, SortDirection.ASC);
+
+        server.verify();
+        assertThat(page.total()).isEqualTo(778);
+        assertThat(page.pageSize()).isEqualTo(40);
+    }
+
+    @Test
+    void fetchChapters_mapsEachChapterWithItsIdDecimalNumberUrlAndDate() {
+        server.expect(requestTo(BASE_URL + "/api/series/berserk/chapters?page=1&direction=desc&type=comic"))
+                .andRespond(withSuccess(chapterPageJson(2, 40,
+                        chapterJson(61164, "144.05", "2023-04-30T20:35:16.000000Z"),
+                        chapterJson(61100, "144", "2023-04-29T10:00:00.000000Z")), MediaType.APPLICATION_JSON));
+
+        ComicReadingChapterPage page = fetchChapters(provider, 1, SortDirection.DESC);
+
+        assertThat(page.chapters()).containsExactly(
+                new ComicReadingChapterDetails("61164", new BigDecimal("144.05"), null,
+                        "https://olympusxyz.com/capitulo/61164/comic-berserk",
+                        Instant.parse("2023-04-30T20:35:16Z")),
+                new ComicReadingChapterDetails("61100", new BigDecimal("144"), null,
+                        "https://olympusxyz.com/capitulo/61100/comic-berserk",
+                        Instant.parse("2023-04-29T10:00:00Z")));
+    }
+
+    @Test
+    void fetchChapters_keepsTwoChaptersThatShareANumber() {
+        server.expect(requestTo(BASE_URL + "/api/series/berserk/chapters?page=1&direction=asc&type=comic"))
+                .andRespond(withSuccess(chapterPageJson(2, 40,
+                        chapterJson(10, "351.2", "2024-01-01T00:00:00.000000Z"),
+                        chapterJson(11, "351.2", "2024-01-02T00:00:00.000000Z")), MediaType.APPLICATION_JSON));
+
+        ComicReadingChapterPage page = fetchChapters(provider, 1, SortDirection.ASC);
+
+        assertThat(page.chapters()).extracting(ComicReadingChapterDetails::externalId).containsExactly("10", "11");
+    }
+
+    @Test
+    void fetchChapters_leavesTheNumberAndDateNullWhenTheSiteGivesNoneThatParse() {
+        server.expect(requestTo(BASE_URL + "/api/series/berserk/chapters?page=1&direction=asc&type=comic"))
+                .andRespond(withSuccess(chapterPageJson(1, 40, chapterJson(5, "Extra", "not a date")),
+                        MediaType.APPLICATION_JSON));
+
+        ComicReadingChapterDetails chapter = fetchChapters(provider, 1, SortDirection.ASC).chapters().get(0);
+
+        assertThat(chapter.number()).isNull();
+        assertThat(chapter.publishedAt()).isNull();
+    }
+
+    @Test
+    void fetchChapters_returnsAnEmptyPageWithTheTotalWhenThePageIsPastTheLastOne() {
+        server.expect(requestTo(BASE_URL + "/api/series/berserk/chapters?page=9&direction=asc&type=comic"))
+                .andRespond(withSuccess(chapterPageJson(778, 40), MediaType.APPLICATION_JSON));
+
+        ComicReadingChapterPage page = fetchChapters(provider, 9, SortDirection.ASC);
+
+        assertThat(page.chapters()).isEmpty();
+        assertThat(page.total()).isEqualTo(778);
+    }
+
+    @Test
+    void fetchChapters_throwsWithoutCallingTheApiWhenTheWorkCannotBeLocated() {
+        assertThatThrownBy(() -> provider.fetchChapters(SOURCE,
+                new ComicReadingEntryTarget("https://olympusxyz.com/about", null), 1, SortDirection.ASC))
+                .isInstanceOf(IllegalArgumentException.class);
+        server.verify();
+    }
+
+    @Test
+    void fetchChapters_propagatesTheExceptionWhenTheSiteSaysTheWorkDoesNotExist() {
+        server.expect(requestTo(BASE_URL + "/api/series/berserk/chapters?page=1&direction=asc&type=comic"))
+                .andRespond(withResourceNotFound());
+
+        assertThatThrownBy(() -> fetchChapters(provider, 1, SortDirection.ASC))
+                .isInstanceOf(HttpClientErrorException.NotFound.class);
+    }
+
+    @Test
+    void fetchChapters_throwsWhenTheResponseHasNoPagination() {
+        server.expect(requestTo(BASE_URL + "/api/series/berserk/chapters?page=1&direction=asc&type=comic"))
+                .andRespond(withSuccess("{ \"data\": [] }", MediaType.APPLICATION_JSON));
+
+        assertThatThrownBy(() -> fetchChapters(provider, 1, SortDirection.ASC))
+                .isInstanceOf(IllegalStateException.class);
     }
 
     @Test
@@ -473,7 +585,6 @@ class OlympusComicReadingProviderTest {
         MockRestServiceServer limitedServer = MockRestServiceServer.bindTo(builder).build();
         RateLimiterRegistry registry = RateLimiterRegistry.custom().build();
         registry.rateLimiter("olympus-base", exhaustedAfterOneCall()).acquirePermission();
-        registry.rateLimiter("olympus-panel", RateLimiterConfig.ofDefaults());
         OlympusComicReadingProvider limitedProvider = new OlympusComicReadingProvider(builder, BASE_URL,
                 SERIES_LIST_TTL, registry);
 
@@ -482,12 +593,6 @@ class OlympusComicReadingProviderTest {
                 .extracting(exception -> ((RequestNotPermitted) exception).getCausingRateLimiterName())
                 .isEqualTo("olympus-base");
         limitedServer.verify();
-    }
-
-    private static Stream<Arguments> exhaustedLimiters() {
-        return Stream.of(
-                Arguments.of("olympus-base exhausted", "olympus-base"),
-                Arguments.of("olympus-panel exhausted", "olympus-panel"));
     }
 
     // A single permit that never refreshes within the test's lifetime, and never waits for one either -
@@ -500,46 +605,44 @@ class OlympusComicReadingProviderTest {
                 .build();
     }
 
-    private static OlympusComicReadingProvider providerWithExhaustedLimiter(RestClient.Builder builder,
-            String exhaustedLimiterName) {
-        RateLimiterConfig baseConfig = "olympus-base".equals(exhaustedLimiterName)
-                ? exhaustedAfterOneCall() : RateLimiterConfig.ofDefaults();
-        RateLimiterConfig panelConfig = "olympus-panel".equals(exhaustedLimiterName)
-                ? exhaustedAfterOneCall() : RateLimiterConfig.ofDefaults();
-        // RateLimiterRegistry.of(Map<String, RateLimiterConfig>) does NOT register these as named
-        // instances, registry.rateLimiter(name, config) is what actually does.
-        RateLimiterRegistry registry = RateLimiterRegistry.custom().build();
-        registry.rateLimiter("olympus-base", baseConfig);
-        registry.rateLimiter("olympus-panel", panelConfig);
-        return new OlympusComicReadingProvider(builder, BASE_URL, SERIES_LIST_TTL, registry);
-    }
-
-    @ParameterizedTest(name = "{0}")
-    @MethodSource("exhaustedLimiters")
-    void fetch_isRejectedWithoutCallingTheApiWhenALimitIsExhausted(String caseName, String exhaustedLimiterName) {
+    @Test
+    void fetch_isRejectedWithoutCallingTheApiWhenTheLimiterIsExhausted() {
+        // Propósito: cuando el limitador de Olympus no tiene cupo, fetch falla con RequestNotPermitted sin llegar a
+        // hacer ninguna petición.
+        //
+        // Flujo:
+        //  1. El limitador "olympus-base" solo tiene 1 permiso por minuto y el test lo gasta a mano antes de pedir.
+        //  2. fetch intenta pedir la ficha de la obra, el limitador la rechaza y se lanza RequestNotPermitted con el
+        //     nombre del limitador.
+        //  3. No se declara ninguna petición esperada: si llegara a la red, el servidor simulado haría fallar el test.
+        //
+        // La ficha y los capítulos salen ahora por el mismo limitador, así que un solo fetch correcto ya gastaría el
+        // permiso entero: por eso se agota a mano y no con una primera llamada.
         RestClient.Builder builder = RestClient.builder();
         MockRestServiceServer limitedServer = MockRestServiceServer.bindTo(builder).build();
-        OlympusComicReadingProvider limitedProvider = providerWithExhaustedLimiter(builder, exhaustedLimiterName);
-
-        // MockRestServiceServer expects requests in declaration order, so this has to match the
-        // actual interleaving: manga then chapters for the first (successful) fetch() always: base
-        // exhausted stops the second fetch() before it reaches fetchManga at all; panel exhausted
-        // lets fetchManga succeed again but rejects fetchChapters before it reaches the network.
-        limitedServer.expect(requestTo(BASE_URL + "/api/series/berserk?type=comic"))
-                .andRespond(withSuccess(mangaDetailJson("Berserk"), MediaType.APPLICATION_JSON));
-        limitedServer.expect(requestTo(PANEL_BASE_URL + "/api/series/berserk/chapters?page=1&direction=desc&type=comic"))
-                .andRespond(withSuccess(chaptersJson(1, "2024-06-01T10:00:00.000000Z"), MediaType.APPLICATION_JSON));
-        if (!"olympus-base".equals(exhaustedLimiterName)) {
-            limitedServer.expect(requestTo(BASE_URL + "/api/series/berserk?type=comic"))
-                    .andRespond(withSuccess(mangaDetailJson("Berserk"), MediaType.APPLICATION_JSON));
-        }
-
-        fetch(limitedProvider, "https://olympusxyz.com/series/comic-berserk", null);
+        RateLimiterRegistry registry = RateLimiterRegistry.custom().build();
+        registry.rateLimiter("olympus-base", exhaustedAfterOneCall()).acquirePermission();
+        OlympusComicReadingProvider limitedProvider = new OlympusComicReadingProvider(builder, BASE_URL,
+                SERIES_LIST_TTL, registry);
 
         assertThatThrownBy(() -> fetch(limitedProvider, "https://olympusxyz.com/series/comic-berserk", null))
                 .isInstanceOf(RequestNotPermitted.class)
                 .extracting(exception -> ((RequestNotPermitted) exception).getCausingRateLimiterName())
-                .isEqualTo(exhaustedLimiterName);
+                .isEqualTo("olympus-base");
+        limitedServer.verify();
+    }
+
+    @Test
+    void fetchChapters_isRejectedWithoutCallingTheApiWhenTheLimiterIsExhausted() {
+        RestClient.Builder builder = RestClient.builder();
+        MockRestServiceServer limitedServer = MockRestServiceServer.bindTo(builder).build();
+        RateLimiterRegistry registry = RateLimiterRegistry.custom().build();
+        registry.rateLimiter("olympus-base", exhaustedAfterOneCall()).acquirePermission();
+        OlympusComicReadingProvider limitedProvider = new OlympusComicReadingProvider(builder, BASE_URL,
+                SERIES_LIST_TTL, registry);
+
+        assertThatThrownBy(() -> fetchChapters(limitedProvider, 1, SortDirection.DESC))
+                .isInstanceOf(RequestNotPermitted.class);
         limitedServer.verify();
     }
 }

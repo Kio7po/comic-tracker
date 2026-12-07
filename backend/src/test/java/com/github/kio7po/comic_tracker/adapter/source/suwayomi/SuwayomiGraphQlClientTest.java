@@ -167,7 +167,11 @@ class SuwayomiGraphQlClientTest {
                         { "data": { "fetchMangaAndChapters": {
                           "manga": { "id": 2, "title": "Solo Leveling", "realUrl": "https://www.leercapitulo.co/manga/x/",
                                      "author": "Chugong", "description": "A hunter story", "status": "ONGOING" },
-                          "chapters": [ { "uploadDate": "1700000000000" }, { "uploadDate": "0" } ]
+                          "chapters": [
+                            { "id": 11, "name": "Capitulo 2", "chapterNumber": 2.0, "sourceOrder": 2,
+                              "realUrl": "https://www.leercapitulo.co/leer/x/2/", "uploadDate": "1700000000000" },
+                            { "id": 10, "name": "Capitulo 1", "chapterNumber": 1.0, "sourceOrder": 1,
+                              "realUrl": null, "uploadDate": "0" } ]
                         } } }
                         """, MediaType.APPLICATION_JSON));
 
@@ -175,8 +179,10 @@ class SuwayomiGraphQlClientTest {
 
         assertThat(result.manga()).isEqualTo(new SuwayomiMangaDto(2, "Solo Leveling",
                 "https://www.leercapitulo.co/manga/x/", null, "Chugong", "A hunter story", "ONGOING"));
-        assertThat(result.chapters()).containsExactly(new SuwayomiChapterDto("1700000000000"),
-                new SuwayomiChapterDto("0"));
+        assertThat(result.chapters()).containsExactly(
+                new SuwayomiChapterDto(11, "Capitulo 2", 2.0, 2, "https://www.leercapitulo.co/leer/x/2/",
+                        "1700000000000"),
+                new SuwayomiChapterDto(10, "Capitulo 1", 1.0, 1, null, "0"));
     }
 
     @Test

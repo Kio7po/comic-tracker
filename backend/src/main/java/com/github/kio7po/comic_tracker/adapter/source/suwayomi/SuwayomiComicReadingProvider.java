@@ -17,6 +17,8 @@ import org.springframework.stereotype.Component;
 import io.github.resilience4j.ratelimiter.RateLimiterRegistry;
 
 import com.github.kio7po.comic_tracker.adapter.common.RateLimiterExecutor;
+import com.github.kio7po.comic_tracker.domain.common.SortDirection;
+import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingChapterPage;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingCoverImage;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingCoverProvider;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingEntryDetails;
@@ -80,6 +82,23 @@ public class SuwayomiComicReadingProvider implements ComicReadingProvider, Comic
             throw new IllegalStateException("Suwayomi has no public URL for the work " + suwayomiMangaId);
         }
         return Optional.of(SuwayomiComicReadingMapper.toReadingEntryDetails(suwayomiManga));
+    }
+
+    /**
+     * Suwayomi gives every chapter at once, so there is a single page; any later one is empty and doesn't ask the
+     * site. Like {@link #fetch}, it throws when it can't resolve the work.
+     */
+    @Override
+    public ComicReadingChapterPage fetchChapters(ComicReadingSourceTarget source, ComicReadingEntryTarget entry,
+            int page, SortDirection direction) {
+        String suwayomiSourceId = resolveSuwayomiSourceId(source);
+        int suwayomiMangaId = resolveSuwayomiMangaId(suwayomiSourceId, entry);
+        if (page > 1) {
+            return new ComicReadingChapterPage(List.of(), 0, 1);
+        }
+        SuwayomiMangaWithChaptersDto suwayomiManga = rateLimiterOfSuwayomiSource(suwayomiSourceId)
+                .execute(() -> client.fetchMangaAndChapters(suwayomiMangaId));
+        return SuwayomiComicReadingMapper.toChapterPage(suwayomiManga.chapters(), direction);
     }
 
     /**

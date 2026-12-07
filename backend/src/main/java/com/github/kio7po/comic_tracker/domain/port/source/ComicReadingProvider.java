@@ -3,6 +3,8 @@ package com.github.kio7po.comic_tracker.domain.port.source;
 import java.util.List;
 import java.util.Optional;
 
+import com.github.kio7po.comic_tracker.domain.common.SortDirection;
+
 public interface ComicReadingProvider {
 
     /**
@@ -28,4 +30,15 @@ public interface ComicReadingProvider {
     Optional<ComicReadingEntryDetails> fetch(ComicReadingSourceTarget source, ComicReadingEntryTarget entry);
 
     List<ComicReadingEntryCandidate> search(ComicReadingSourceTarget source, String keywords);
+
+    /**
+     * One page of the work's chapters.
+     *
+     * @param page starting at 1. A page past the last one is answered with an empty page, not an error.
+     * @param direction {@link SortDirection#ASC} lists the oldest chapter first and {@link SortDirection#DESC} the
+     *            newest first, over the same chapters; the pages of one direction don't line up with the other's.
+     * @throws RuntimeException if it couldn't find out, including when the site says the work no longer exists.
+     */
+    ComicReadingChapterPage fetchChapters(ComicReadingSourceTarget source, ComicReadingEntryTarget entry, int page,
+            SortDirection direction);
 }

@@ -19,7 +19,9 @@ import org.springframework.web.util.UriComponentsBuilder;
 import io.github.resilience4j.ratelimiter.RateLimiterRegistry;
 
 import com.github.kio7po.comic_tracker.adapter.common.RateLimiterExecutor;
+import com.github.kio7po.comic_tracker.domain.common.SortDirection;
 import com.github.kio7po.comic_tracker.domain.common.TextSearch;
+import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingChapterPage;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingEntryDetails;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingEntryTarget;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingProvider;
@@ -43,10 +45,8 @@ public class OlympusComicReadingProvider implements ComicReadingProvider {
     private final RestClient restClient;
     private final String baseUrl;
     private final Duration seriesListTtl;
-    private final String panelBaseUrl;
     private final String host;
     private final RateLimiterExecutor baseLimiter;
-    private final RateLimiterExecutor panelLimiter;
 
     public OlympusComicReadingProvider(RestClient.Builder restClientBuilder,
             @Value("${olympus.base-url:https://olympusxyz.com}") String baseUrl,
@@ -55,10 +55,8 @@ public class OlympusComicReadingProvider implements ComicReadingProvider {
         this.restClient = restClientBuilder.build();
         this.baseUrl = baseUrl;
         this.seriesListTtl = seriesListTtl;
-        this.panelBaseUrl = baseUrl.replace("https://", "https://panel.");
         this.host = URI.create(baseUrl).getHost().toLowerCase(Locale.ROOT);
         this.baseLimiter = new RateLimiterExecutor(rateLimiterRegistry.rateLimiter("olympus-base"));
-        this.panelLimiter = new RateLimiterExecutor(rateLimiterRegistry.rateLimiter("olympus-panel"));
     }
 
     @Override
@@ -91,8 +89,21 @@ public class OlympusComicReadingProvider implements ComicReadingProvider {
         if (manga == null) {
             return Optional.empty();
         }
-        OlympusChapterListResponseDto chapters = fetchChapters(slug.get());
+        OlympusChapterListResponseDto chapters = fetchChapterPage(slug.get(), 1, SortDirection.DESC);
         return Optional.of(OlympusComicReadingMapper.toDetails(manga, chapters, baseUrl));
+    }
+
+    @Override
+    public ComicReadingChapterPage fetchChapters(ComicReadingSourceTarget source, ComicReadingEntryTarget entry,
+            int page, SortDirection direction) {
+        String slug = resolveSlug(entry.url(), entry.externalId())
+                .orElseThrow(() -> new IllegalArgumentException("The work can't be located in Olympus"));
+        OlympusChapterListResponseDto response = fetchChapterPage(slug, page, direction);
+        if (response == null || response.meta() == null || response.meta().perPage() == null
+                || response.data() == null) {
+            throw new IllegalStateException("Olympus answered a chapter list without its data or pagination");
+        }
+        return OlympusComicReadingMapper.toChapterPage(response, baseUrl, slug);
     }
 
     @Override
@@ -162,15 +173,15 @@ public class OlympusComicReadingProvider implements ComicReadingProvider {
         }
     }
 
-    private OlympusChapterListResponseDto fetchChapters(String slug) {
-        URI uri = UriComponentsBuilder.fromUriString(panelBaseUrl)
+    private OlympusChapterListResponseDto fetchChapterPage(String slug, int page, SortDirection direction) {
+        URI uri = UriComponentsBuilder.fromUriString(baseUrl)
                 .path("/api/series/{slug}/chapters")
-                .queryParam("page", 1)
-                .queryParam("direction", "desc")
+                .queryParam("page", page)
+                .queryParam("direction", direction.name().toLowerCase(Locale.ROOT))
                 .queryParam("type", TYPE_COMIC)
                 .buildAndExpand(slug)
                 .toUri();
-        return panelLimiter.execute(() -> restClient.get()
+        return baseLimiter.execute(() -> restClient.get()
                 .uri(uri)
                 .retrieve()
                 .body(OlympusChapterListResponseDto.class));

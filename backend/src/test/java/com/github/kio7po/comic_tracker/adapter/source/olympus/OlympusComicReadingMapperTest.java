@@ -64,9 +64,9 @@ class OlympusComicReadingMapperTest {
     void toDetails_mapsIdUrlTitleTotalChaptersAndLatestChapterAtFromTheNewestChapter() {
         OlympusMangaDto manga = new OlympusMangaDto(42L, "Berserk", "berserk", "comic", null, null, null);
         OlympusChapterListResponseDto chapters = new OlympusChapterListResponseDto(
-                List.of(new OlympusChapterDto("2024-06-01T10:00:00.000000Z"),
-                        new OlympusChapterDto("2024-05-01T10:00:00.000000Z")),
-                new OlympusChapterMetaDto(374));
+                List.of(new OlympusChapterDto(2L, "374", "2024-06-01T10:00:00.000000Z"),
+                        new OlympusChapterDto(1L, "373", "2024-05-01T10:00:00.000000Z")),
+                new OlympusChapterMetaDto(374, 40));
 
         ComicReadingEntryDetails details = OlympusComicReadingMapper.toDetails(manga, chapters, BASE_URL);
 
@@ -89,7 +89,8 @@ class OlympusComicReadingMapperTest {
     @Test
     void toDetails_leavesLatestChapterAtNullWhenTheChapterListIsEmpty() {
         OlympusMangaDto manga = new OlympusMangaDto(42L, "Berserk", "berserk", "comic", null, null, null);
-        OlympusChapterListResponseDto chapters = new OlympusChapterListResponseDto(List.of(), new OlympusChapterMetaDto(0));
+        OlympusChapterListResponseDto chapters = new OlympusChapterListResponseDto(List.of(),
+                new OlympusChapterMetaDto(0, 40));
 
         ComicReadingEntryDetails details = OlympusComicReadingMapper.toDetails(manga, chapters, BASE_URL);
 
@@ -101,7 +102,7 @@ class OlympusComicReadingMapperTest {
     void toDetails_leavesLatestChapterAtNullWhenThePublishedDateIsUnparseable() {
         OlympusMangaDto manga = new OlympusMangaDto(42L, "Berserk", "berserk", "comic", null, null, null);
         OlympusChapterListResponseDto chapters = new OlympusChapterListResponseDto(
-                List.of(new OlympusChapterDto("not a date")), new OlympusChapterMetaDto(1));
+                List.of(new OlympusChapterDto(1L, "1", "not a date")), new OlympusChapterMetaDto(1, 40));
 
         ComicReadingEntryDetails details = OlympusComicReadingMapper.toDetails(manga, chapters, BASE_URL);
 

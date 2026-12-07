@@ -42,7 +42,7 @@ class SuwayomiGraphQlClient {
             mutation($id: Int!) {
               fetchMangaAndChapters(input: { id: $id, fetchManga: true, fetchChapters: true }) {
                 manga { id title realUrl author description status }
-                chapters { uploadDate }
+                chapters { id name chapterNumber sourceOrder realUrl uploadDate }
               }
             }""";
 

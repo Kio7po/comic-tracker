@@ -1,10 +1,13 @@
 package com.github.kio7po.comic_tracker.adapter.source.olympus;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.List;
 
 import com.github.kio7po.comic_tracker.domain.enums.ComicStatus;
+import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingChapterDetails;
+import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingChapterPage;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingCoverLocation;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingEntryCandidate;
 import com.github.kio7po.comic_tracker.domain.port.source.ComicReadingEntryDetails;
@@ -42,6 +45,37 @@ final class OlympusComicReadingMapper {
                 manga.summary() == null || manga.summary().isBlank() ? null : manga.summary());
     }
 
+    static ComicReadingChapterPage toChapterPage(OlympusChapterListResponseDto response, String baseUrl, String slug) {
+        List<ComicReadingChapterDetails> chapters = response.data().stream()
+                .map(dto -> toChapterDetails(dto, baseUrl, slug))
+                .toList();
+        return new ComicReadingChapterPage(chapters, response.meta().total(), response.meta().perPage());
+    }
+
+    // Olympus da el id del capítulo pero no su dirección: /capitulo/{id}/comic-{slug} redirige a la página del
+    // capítulo y vale también cuando dos capítulos comparten número, algo que /series/.../capitulo/{número} no resuelve.
+    private static ComicReadingChapterDetails toChapterDetails(OlympusChapterDto dto, String baseUrl, String slug) {
+        String url = "%s/capitulo/%d/comic-%s".formatted(baseUrl, dto.id(), slug);
+        return new ComicReadingChapterDetails(dto.id().toString(), toChapterNumber(dto.name()), null, url,
+                toInstant(dto.publishedAt()));
+    }
+
+    private static BigDecimal toChapterNumber(String name) {
+        try {
+            return new BigDecimal(name.trim());
+        } catch (NumberFormatException | NullPointerException e) {
+            return null;
+        }
+    }
+
+    private static Instant toInstant(String value) {
+        try {
+            return Instant.parse(value);
+        } catch (DateTimeParseException | NullPointerException e) {
+            return null;
+        }
+    }
+
     // Se mapea por id y no por la etiqueta en español, que puede cambiar. Los ids vistos en Olympus son 1 Activo,
     // 3 Pausado por el autor (Hiatus), 4 Finalizado, 5 Cancelado por el autor y 7 Abandonado por el scan, que es un
     // estado conocido sin equivalente exacto. Un id que no está aquí es un estado que no se conoce: null.
@@ -63,10 +97,6 @@ final class OlympusComicReadingMapper {
         if (chapterList == null || chapterList.isEmpty()) {
             return null;
         }
-        try {
-            return Instant.parse(chapterList.get(0).publishedAt());
-        } catch (DateTimeParseException | NullPointerException e) {
-            return null;
-        }
+        return toInstant(chapterList.get(0).publishedAt());
     }
 }
